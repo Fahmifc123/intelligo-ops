@@ -907,13 +907,13 @@ export default function PayslipPage() {
                         key={periode}
                         type="button"
                         onClick={() => setPeriodeFilter(isActive ? "all" : periode)}
-                        className="group flex flex-1 flex-col items-center gap-2"
+                        className="group flex h-full flex-1 flex-col items-center gap-2"
                         title={`${BULAN_LABEL[m] ?? m} ${y}: ${formatRupiah(val)}`}
                       >
                         <span className="font-inter text-label-sm tabular-nums text-text-muted opacity-0 transition-opacity group-hover:opacity-100">
                           {formatRupiah(val)}
                         </span>
-                        <div className="flex h-full w-full items-end">
+                        <div className="flex min-h-0 w-full flex-1 items-end">
                           <div
                             className={`w-full rounded-t transition-colors ${
                               isActive
