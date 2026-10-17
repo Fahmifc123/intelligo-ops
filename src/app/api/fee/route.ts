@@ -9,7 +9,8 @@ import { hitungRatePerSesi, trainerEfektif } from "@/lib/feeQuery";
 // terkait, DIPECAH per status pembayaran (lewat payslip yang nempel ke
 // tiap sesi, kalau ada):
 //   - lunas: sesi ada di payslip berstatus "lunas"
-//   - belumDibayar: sesi ada di payslip berstatus "draft" atau "belum_dibayar"
+//   - belumDibayar: sesi ada di payslip berstatus "draft", "belum_dibayar",
+//     atau "terkirim" (udah dikirim ke trainer, nunggu transfer)
 //   - belumDiPayslip: sesi selesai tapi belum masuk payslip manapun
 // jumlahSesi/totalFee tetap ada sebagai grand total ketiganya, buat
 // kompatibel sama pemanggil lama yang cuma butuh angka total.
@@ -127,7 +128,11 @@ export async function GET(req: NextRequest) {
     if (r.payslipStatus === "lunas") {
       acc.sesiLunas += 1;
       acc.feeLunas += rate;
-    } else if (r.payslipStatus === "draft" || r.payslipStatus === "belum_dibayar") {
+    } else if (
+      r.payslipStatus === "draft" ||
+      r.payslipStatus === "belum_dibayar" ||
+      r.payslipStatus === "terkirim"
+    ) {
       acc.sesiBelumDibayar += 1;
       acc.feeBelumDibayar += rate;
     } else {
