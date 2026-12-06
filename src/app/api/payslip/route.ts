@@ -18,6 +18,8 @@ export async function GET(req: NextRequest) {
       trainerId: payslip.trainerId,
       trainerNama: trainer.nama,
       posisi: trainer.posisi,
+      noWa: trainer.noWa,
+      email: trainer.email,
       nominal: payslip.nominal,
       periode: payslip.periode,
       status: payslip.status,

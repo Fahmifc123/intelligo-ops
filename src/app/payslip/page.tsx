@@ -58,6 +58,9 @@ type Payslip = {
   trainerNama: string;
   // Cuma keisi kalau tipe "karyawan".
   posisi: string | null;
+  // Kontak penerima payslip (dari data trainer).
+  noWa: string | null;
+  email: string | null;
   nominal: number | null;
   periode: string;
   status: string;
@@ -144,6 +147,9 @@ export default function PayslipPage() {
     jadwalPembayaran: string | null;
   } | null>(null);
   const [exportJadwal, setExportJadwal] = useState("");
+  // Nomor WA penerima - diisi dari data trainer, boleh diketik manual kalau
+  // belum ada (disimpan ke data trainer pas kirim).
+  const [exportNoWa, setExportNoWa] = useState("");
   const [exportSaving, setExportSaving] = useState(false);
   const [exportSent, setExportSent] = useState(false);
   const [testEmail, setTestEmail] = useState("");
@@ -491,6 +497,7 @@ export default function PayslipPage() {
   function openExport(p: Payslip) {
     setExportTarget({ ids: [p.id], label: namaPayslip(p), jadwalPembayaran: p.jadwalPembayaran });
     setExportJadwal(p.jadwalPembayaran ?? "");
+    setExportNoWa(p.noWa ?? "");
     setExportSent(false);
     setExportInfo(null);
     setTestMsg(null);
@@ -516,6 +523,7 @@ export default function PayslipPage() {
       jadwalPembayaran: null,
     });
     setExportJadwal("");
+    setExportNoWa(dipilih[0].noWa ?? "");
     setExportSent(false);
     setExportInfo(null);
     setTestMsg(null);
@@ -580,7 +588,11 @@ export default function PayslipPage() {
       const res = await fetch("/api/payslip/kirim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: exportTarget.ids, jadwalPembayaran: exportJadwal }),
+        body: JSON.stringify({
+          ids: exportTarget.ids,
+          jadwalPembayaran: exportJadwal,
+          noWa: exportNoWa.trim() || undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -1826,6 +1838,21 @@ export default function PayslipPage() {
                     className={inputClass}
                     value={exportJadwal}
                     onChange={(e) => setExportJadwal(e.target.value)}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="export-wa" className="font-geist text-label-sm text-text-muted">
+                    Nomor WhatsApp penerima
+                    {!exportNoWa && " (belum ada - isi manual, otomatis disimpan ke data trainer)"}
+                  </label>
+                  <input
+                    id="export-wa"
+                    type="tel"
+                    placeholder="08xxxxxxxxxx"
+                    className={inputClass}
+                    value={exportNoWa}
+                    onChange={(e) => setExportNoWa(e.target.value)}
                   />
                 </div>
 

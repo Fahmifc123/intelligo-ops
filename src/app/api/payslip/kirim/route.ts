@@ -47,6 +47,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Nomor WA boleh diketik manual di modal - disimpan ke data trainer biar
+  // pengiriman berikutnya gak perlu isi lagi.
+  if (typeof body.noWa === "string" && body.noWa.trim()) {
+    await db.update(trainer).set({ noWa: body.noWa.trim() }).where(eq(trainer.id, built.trainerId));
+  }
   const [t] = await db.select({ noWa: trainer.noWa }).from(trainer).where(eq(trainer.id, built.trainerId));
 
   const [pengiriman] = await db
