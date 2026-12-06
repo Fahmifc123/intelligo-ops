@@ -15,6 +15,18 @@ const y = (top: number) => PAGE_H - top;
 
 type Item = { program: string; detail: string; jumlah_sesi: number; fee_per_sesi: number };
 
+/**
+ * Decode base64 ke Uint8Array mandiri (offset 0). Sengaja gak pakai
+ * Buffer.from(...) langsung: di bundle produksi, Buffer bisa nunjuk ke
+ * potongan memory bersama dan pdf-lib salah baca header JPEG/PNG-nya.
+ */
+function base64KeBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
 export function formatRp(n: number): string {
   return "Rp" + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
@@ -59,9 +71,9 @@ export async function buatPayslipPdf(data: ExportPayload): Promise<Uint8Array> {
   const reg = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
 
-  const bg = await doc.embedJpg(Buffer.from(PAYSLIP_BG_JPG, "base64"));
+  const bg = await doc.embedJpg(base64KeBytes(PAYSLIP_BG_JPG));
   page.drawImage(bg, { x: 0, y: 0, width: PAGE_W, height: PAGE_H });
-  const logo = await doc.embedPng(Buffer.from(PAYSLIP_LOGO_PNG, "base64"));
+  const logo = await doc.embedPng(base64KeBytes(PAYSLIP_LOGO_PNG));
   const d = 108;
   page.drawImage(logo, { x: 84 - d / 2, y: y(62) - d / 2, width: d, height: d });
 
