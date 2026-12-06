@@ -38,7 +38,7 @@ function htmlEmail(data: ExportPayload): string {
       <div style="background-color:#FFF3ED;border-left:4px solid #FF5400;padding:14px 16px;margin:0 0 20px 0;border-radius:6px;">
         <p style="margin:0;color:#023047;">Mohon bantuannya untuk melakukan konfirmasi kesesuaian data (<strong>jumlah sesi, nominal, dan rekening</strong>) maksimal dalam waktu <strong style="color:#FF5400;">1 × 24 jam</strong> sejak payslip ini diterima.</p>
       </div>
-      <p style="margin:0 0 20px 0;">Konfirmasi dapat dilakukan dengan membalas <strong>email dan WA ini</strong>.</p>
+      <p style="margin:0 0 20px 0;">Konfirmasi dapat dilakukan dengan membalas email ini atau WA dari kami dengan <strong>"Sudah sesuai"</strong>. Kalau ada yang tidak sesuai, balas dengan detail koreksinya.</p>
       <p style="margin:0 0 28px 0;">Terima kasih atas kerja sama yang telah diberikan.</p>
       <p style="margin:0;">Salam,<br /><strong style="color:#023047;">Tim Learning Intelligo ID</strong></p>
     </div>
@@ -80,9 +80,22 @@ export async function kirimEmail(
 }
 
 function captionWa(data: ExportPayload): string {
+  const total = (() => {
+    try {
+      const items = JSON.parse(data.items_json) as { jumlah_sesi: number; fee_per_sesi: number }[];
+      const t = items.reduce((a, it) => a + Math.round(it.jumlah_sesi * it.fee_per_sesi), 0);
+      return "Rp" + t.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    } catch {
+      return null;
+    }
+  })();
   return (
-    `Halo ${data.nama}, berikut Pre-Payment Payslip periode ${data.periode} dari Intelligo ID.\n\n` +
-    `Mohon cek kesesuaian jumlah sesi, nominal, dan rekening, lalu konfirmasi maksimal 1x24 jam dengan membalas pesan ini. Terima kasih.`
+    `Halo ${data.nama}, Pre-Payment Payslip periode ${data.periode} dari Intelligo ID ` +
+    `sudah kami kirim ke email kamu${data.email ? ` (${data.email})` : ""}.` +
+    (total ? `\n\nTotal pembayaran: ${total}\nJadwal pembayaran (estimasi): ${data.jadwal_pembayaran}` : "") +
+    `\n\nMohon cek kesesuaian jumlah sesi, nominal, dan rekening di PDF payslip tersebut, ` +
+    `lalu konfirmasi maksimal 1x24 jam dengan membalas *"Sudah sesuai"* di WA ini atau di email. ` +
+    `Kalau ada yang tidak sesuai, balas dengan detail koreksinya ya. Terima kasih.`
   );
 }
 
@@ -99,7 +112,7 @@ async function kirimWaFonnte(
     form.append("countryCode", "62");
     form.append(
       "message",
-      withFile ? captionWa(data) : captionWa(data) + "\n\n(PDF payslip dikirim lewat email.)"
+      captionWa(data)
     );
     if (withFile) {
       form.append(
@@ -119,12 +132,10 @@ async function kirimWaFonnte(
     return { ok: res.ok && body.status === true, reason: body.reason ?? body.detail ?? `HTTP ${res.status}` };
   };
   try {
-    const f = await kirim(true);
-    if (f.ok) // Fonnte paket gratis balas sukses tapi diam-diam buang lampirannya.
-    return { ok: true, info: `WA Fonnte terkirim ke ${nomor} (PDF ikut kalau paket Fonnte mendukung lampiran)` };
+    // PDF cuma dikirim lewat email - WA jadi notifikasi + minta konfirmasi.
     const t = await kirim(false);
-    if (t.ok) return { ok: true, info: `WA Fonnte teks terkirim ke ${nomor} (kirim PDF gagal: ${f.reason})` };
-    return { ok: false, info: `WA Fonnte gagal: ${f.reason}; teks: ${t.reason}` };
+    if (t.ok) return { ok: true, info: `WA Fonnte terkirim ke ${nomor}` };
+    return { ok: false, info: `WA Fonnte gagal: ${t.reason}` };
   } catch (e) {
     return { ok: false, info: `WA Fonnte gagal: ${e instanceof Error ? e.message : String(e)}` };
   }
