@@ -6,7 +6,8 @@ import type { ExportPayload } from "@/lib/payslipExport";
 //   - WhatsApp lewat WAHA (WhatsApp HTTP API)
 // Semua konfigurasi dari env:
 //   SMTP_HOST, SMTP_PORT (default 465), SMTP_USER, SMTP_PASS, SMTP_FROM (opsional)
-//   WAHA_URL, WAHA_API_KEY, WAHA_SESSION (default "default")
+//   FONNTE_TOKEN (kalau diisi, WA lewat Fonnte), atau
+//   WAHA_URL, WAHA_API_KEY, WAHA_SESSION (default "default") sebagai cadangan
 
 export type HasilKanal = { ok: boolean; info: string };
 
@@ -78,14 +79,69 @@ export async function kirimEmail(
   }
 }
 
+function captionWa(data: ExportPayload): string {
+  return (
+    `Halo ${data.nama}, berikut Pre-Payment Payslip periode ${data.periode} dari Intelligo ID.\n\n` +
+    `Mohon cek kesesuaian jumlah sesi, nominal, dan rekening, lalu konfirmasi maksimal 1x24 jam dengan membalas pesan ini. Terima kasih.`
+  );
+}
+
+/** Kirim via Fonnte (api.fonnte.com) - PDF di-upload langsung; kalau ditolak, kirim teks aja. */
+async function kirimWaFonnte(
+  data: ExportPayload,
+  pdf: Uint8Array,
+  nomor: string,
+  token: string
+): Promise<HasilKanal> {
+  const kirim = async (withFile: boolean) => {
+    const form = new FormData();
+    form.append("target", nomor);
+    form.append("countryCode", "62");
+    form.append(
+      "message",
+      withFile ? captionWa(data) : captionWa(data) + "\n\n(PDF payslip dikirim lewat email.)"
+    );
+    if (withFile) {
+      form.append(
+        "file",
+        new Blob([Buffer.from(pdf)], { type: "application/pdf" }),
+        namaFilePayslip(data)
+      );
+      form.append("filename", namaFilePayslip(data));
+    }
+    const res = await fetch("https://api.fonnte.com/send", {
+      method: "POST",
+      headers: { Authorization: token },
+      body: form,
+      signal: AbortSignal.timeout(30_000),
+    });
+    const body = (await res.json().catch(() => ({}))) as { status?: boolean; reason?: string; detail?: string };
+    return { ok: res.ok && body.status === true, reason: body.reason ?? body.detail ?? `HTTP ${res.status}` };
+  };
+  try {
+    const f = await kirim(true);
+    if (f.ok) return { ok: true, info: `WA Fonnte (dengan PDF) terkirim ke ${nomor}` };
+    const t = await kirim(false);
+    if (t.ok) return { ok: true, info: `WA Fonnte teks terkirim ke ${nomor} (kirim PDF gagal: ${f.reason})` };
+    return { ok: false, info: `WA Fonnte gagal: ${f.reason}; teks: ${t.reason}` };
+  } catch (e) {
+    return { ok: false, info: `WA Fonnte gagal: ${e instanceof Error ? e.message : String(e)}` };
+  }
+}
+
 export async function kirimWa(
   data: ExportPayload,
   pdf: Uint8Array,
   noWa: string | null
 ): Promise<HasilKanal> {
-  const { WAHA_URL, WAHA_API_KEY } = process.env;
+  const { WAHA_URL, WAHA_API_KEY, FONNTE_TOKEN } = process.env;
+  if (FONNTE_TOKEN) {
+    const n = noWa ? normalisasiNoWa(noWa) : null;
+    if (!n) return { ok: false, info: "Nomor WhatsApp trainer kosong / gak valid" };
+    return kirimWaFonnte(data, pdf, n, FONNTE_TOKEN);
+  }
   const session = process.env.WAHA_SESSION || "default";
-  if (!WAHA_URL) return { ok: false, info: "WAHA belum dikonfigurasi (WAHA_URL)" };
+  if (!WAHA_URL) return { ok: false, info: "WA belum dikonfigurasi (FONNTE_TOKEN / WAHA_URL)" };
   const nomor = noWa ? normalisasiNoWa(noWa) : null;
   if (!nomor) return { ok: false, info: "Nomor WhatsApp trainer kosong / gak valid" };
 
@@ -95,9 +151,7 @@ export async function kirimWa(
     ...(WAHA_API_KEY && { "X-Api-Key": WAHA_API_KEY }),
   };
   const chatId = `${nomor}@c.us`;
-  const caption =
-    `Halo ${data.nama}, berikut Pre-Payment Payslip periode ${data.periode} dari Intelligo ID.\n\n` +
-    `Mohon cek kesesuaian jumlah sesi, nominal, dan rekening, lalu konfirmasi maksimal 1x24 jam dengan membalas pesan ini. Terima kasih.`;
+  const caption = captionWa(data);
 
   try {
     const res = await fetch(`${base}/api/sendFile`, {
