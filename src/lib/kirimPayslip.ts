@@ -90,9 +90,12 @@ function captionWa(data: ExportPayload): string {
     }
   })();
   return (
-    `Halo ${data.nama}, Pre-Payment Payslip periode ${data.periode} dari Intelligo ID ` +
-    `sudah kami kirim ke email kamu${data.email ? ` (${data.email})` : ""}.` +
-    (total ? `\n\nTotal pembayaran: ${total}\nJadwal pembayaran (estimasi): ${data.jadwal_pembayaran}` : "") +
+    // *...* = tebal di WhatsApp (gak boleh nyebrang baris).
+    `Halo ${data.nama}, *Pre-Payment Payslip periode ${data.periode} dari Intelligo ID ` +
+    `sudah kami kirim ke email kamu${data.email ? ` (${data.email})` : ""}.*` +
+    (total
+      ? `\n\nTotal pembayaran: *${total}*\nJadwal pembayaran (estimasi): *${data.jadwal_pembayaran}*`
+      : "") +
     `\n\nMohon cek kesesuaian jumlah sesi, nominal, dan rekening di PDF payslip tersebut, ` +
     `lalu konfirmasi maksimal 1x24 jam dengan membalas *"Sudah sesuai"* di WA ini atau di email. ` +
     `Kalau ada yang tidak sesuai, balas dengan detail koreksinya ya. Terima kasih.`
