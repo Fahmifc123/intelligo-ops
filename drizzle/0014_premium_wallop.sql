@@ -1,0 +1,1 @@
+ALTER TABLE `trainer` ADD `no_wa` text;

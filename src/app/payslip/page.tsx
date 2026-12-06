@@ -35,7 +35,7 @@ type Pengiriman = {
   periode: string;
   payslipIds: string[];
   status: "menunggu" | "sukses" | "gagal";
-  metode: "n8n" | "manual";
+  metode: "n8n" | "manual" | "email_wa";
   error: string | null;
   createdAt: string;
   completedAt: string | null;
@@ -147,6 +147,8 @@ export default function PayslipPage() {
   const [exportSaving, setExportSaving] = useState(false);
   const [exportSent, setExportSent] = useState(false);
   const [testEmail, setTestEmail] = useState("");
+  const [testWa, setTestWa] = useState("");
+  const [exportInfo, setExportInfo] = useState<string | null>(null);
   const [testMsg, setTestMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   // Filter pengiriman (hasil callback n8n) + riwayat pengiriman.
@@ -490,6 +492,7 @@ export default function PayslipPage() {
     setExportTarget({ ids: [p.id], label: namaPayslip(p), jadwalPembayaran: p.jadwalPembayaran });
     setExportJadwal(p.jadwalPembayaran ?? "");
     setExportSent(false);
+    setExportInfo(null);
     setTestMsg(null);
     setExportError(null);
   }
@@ -514,6 +517,7 @@ export default function PayslipPage() {
     });
     setExportJadwal("");
     setExportSent(false);
+    setExportInfo(null);
     setTestMsg(null);
     setExportError(null);
   }
@@ -524,21 +528,21 @@ export default function PayslipPage() {
     setExportSaving(true);
     setTestMsg(null);
     try {
-      const res = await fetch("/api/payslip/send-n8n", {
+      const res = await fetch("/api/payslip/kirim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ids: exportTarget.ids,
           jadwalPembayaran: exportJadwal,
-          testEmail,
+          ...(testEmail && { testEmail }),
+          ...(testWa && { testWa }),
         }),
       });
       const data = await res.json();
-      setTestMsg(
-        res.ok
-          ? { ok: true, text: `Tes terkirim ke ${data.email}. Cek inbox (dan spam).` }
-          : { ok: false, text: data.error ?? "Gagal mengirim tes" }
-      );
+      const detail = Array.isArray(data.hasil)
+        ? data.hasil.map((h: { info: string }) => h.info).join(" | ")
+        : data.error;
+      setTestMsg({ ok: res.ok, text: detail ?? "Gagal mengirim tes" });
     } catch (e) {
       setTestMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
     }
@@ -551,20 +555,38 @@ export default function PayslipPage() {
    * (workflow selesai kirim email), jadi riwayat/filter mencerminkan
    * pengiriman yang beneran terjadi.
    */
+  /** Simpan jadwal dulu (PDF butuh jadwal), lalu buka PDF di tab baru buat dicek. */
+  async function lihatPdf() {
+    if (!exportTarget) return;
+    if (exportJadwal) {
+      await Promise.all(
+        exportTarget.ids.map((id) =>
+          fetch(`/api/payslip/${id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ jadwalPembayaran: exportJadwal }),
+          })
+        )
+      );
+    }
+    window.open(`/api/payslip/pdf?ids=${exportTarget.ids.join(",")}`, "_blank");
+  }
+
   async function kirimKeN8n() {
     if (!exportTarget) return;
     setExportSaving(true);
     setExportError(null);
     try {
-      const res = await fetch("/api/payslip/send-n8n", {
+      const res = await fetch("/api/payslip/kirim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ids: exportTarget.ids, jadwalPembayaran: exportJadwal }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setExportError(data.error ?? "Gagal mengirim ke n8n");
+        setExportError(data.error ?? "Gagal mengirim payslip");
       } else {
+        setExportInfo(`${data.email?.info ?? ""} | ${data.wa?.info ?? ""}`);
         setExportSent(true);
         setExportSelection(new Set());
       }
@@ -1005,7 +1027,7 @@ export default function PayslipPage() {
         <div className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest">
           {pengirimanList.length === 0 ? (
             <p className="p-5 font-inter text-body-sm text-text-muted">
-              Belum ada pengiriman payslip lewat n8n.
+              Belum ada pengiriman payslip.
             </p>
           ) : (
             <div className="flex flex-col divide-y divide-outline-variant/60">
@@ -1025,7 +1047,7 @@ export default function PayslipPage() {
                       {g.email ?? "-"} &middot; dikirim {formatWaktu(g.createdAt)}
                       {g.status === "sukses" && ` · terkonfirmasi ${formatWaktu(g.completedAt)}`}
                     </p>
-                    {g.status === "gagal" && g.error && (
+                    {g.error && (
                       <p className="font-inter text-label-sm text-error">{g.error}</p>
                     )}
                   </div>
@@ -1038,7 +1060,7 @@ export default function PayslipPage() {
                           : "bg-warning/10 text-warning"
                     }`}
                   >
-                    {g.status === "sukses" ? "Terkirim" : g.status === "gagal" ? "Gagal" : "Menunggu n8n"}
+                    {g.status === "sukses" ? "Terkirim" : g.status === "gagal" ? "Gagal" : "Menunggu"}
                   </span>
                 </div>
               ))}
@@ -1252,7 +1274,7 @@ export default function PayslipPage() {
                     className="flex items-center gap-1.5 rounded-lg border border-outline-variant px-4 py-2 font-geist text-label-sm text-on-surface-variant transition-colors hover:bg-surface-container"
                   >
                     <span className="material-symbols-outlined text-[16px]">output</span>
-                    {p.dikirimAt ? "Kirim ulang" : "Kirim ke n8n"}
+                    {p.dikirimAt ? "Kirim ulang" : "Kirim Payslip"}
                   </button>
                 )}
               </div>
@@ -1778,7 +1800,7 @@ export default function PayslipPage() {
           <div className="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-lg">
             <div className="flex items-center justify-between border-b border-outline-variant px-6 py-4">
               <h2 className="font-geist text-headline-sm text-primary">
-                Kirim ke n8n &mdash; {exportTarget.label}
+                Kirim Payslip &mdash; {exportTarget.label}
                 {exportTarget.ids.length > 1 && ` (${exportTarget.ids.length} payslip digabung)`}
               </h2>
               <button
@@ -1813,12 +1835,20 @@ export default function PayslipPage() {
                   disabled={exportSaving || !exportJadwal || exportSent}
                   className="self-start rounded-lg bg-primary px-5 py-2 font-geist text-label-md text-on-primary transition-colors hover:bg-primary-container disabled:opacity-50"
                 >
-                  {exportSaving ? "Mengirim..." : "Kirim ke n8n"}
+                  {exportSaving ? "Mengirim..." : "Kirim Email + WA"}
+                </button>
+                <button
+                  type="button"
+                  onClick={lihatPdf}
+                  disabled={!exportJadwal}
+                  className="self-start rounded-lg border border-outline-variant px-4 py-2 font-geist text-label-sm text-primary transition-colors hover:bg-surface-container disabled:opacity-50"
+                >
+                  Lihat PDF dulu
                 </button>
 
                 <div className="flex flex-col gap-1.5 rounded-lg border border-outline-variant bg-surface-container-low p-3">
                   <label htmlFor="test-email" className="font-geist text-label-sm text-text-muted">
-                    Tes dulu ke email sendiri (gak dicatat, status payslip gak berubah)
+                    Tes dulu ke email / WA sendiri (gak dicatat, status payslip gak berubah)
                   </label>
                   <div className="flex gap-2">
                     <input
@@ -1829,10 +1859,17 @@ export default function PayslipPage() {
                       value={testEmail}
                       onChange={(e) => setTestEmail(e.target.value)}
                     />
+                    <input
+                      type="tel"
+                      placeholder="08xx (opsional)"
+                      className={inputClass}
+                      value={testWa}
+                      onChange={(e) => setTestWa(e.target.value)}
+                    />
                     <button
                       type="button"
                       onClick={kirimTes}
-                      disabled={exportSaving || !exportJadwal || !testEmail}
+                      disabled={exportSaving || !exportJadwal || (!testEmail && !testWa)}
                       className="whitespace-nowrap rounded-lg border border-outline-variant bg-surface px-4 py-2 font-geist text-label-sm text-primary transition-colors hover:bg-surface-container disabled:opacity-50"
                     >
                       {exportSaving ? "Mengirim..." : "Kirim tes"}
@@ -1853,9 +1890,7 @@ export default function PayslipPage() {
 
                 {exportSent && (
                   <p className="rounded-lg border border-success/30 bg-success/10 p-3 font-inter text-body-sm text-success">
-                    Payslip dikirim ke n8n. Cek Riwayat Pengiriman &mdash; statusnya jadi
-                    &quot;Terkirim&quot; (dan payslip &quot;Menunggu Transfer&quot;) begitu n8n
-                    konfirmasi email sudah terkirim.
+                    Payslip terkirim: {exportInfo}
                   </p>
                 )}
               </div>

@@ -14,6 +14,9 @@ export const trainer = sqliteTable("trainer", {
   // "Marketing", "Admin", "Finance". Null buat trainer beneran.
   posisi: text("posisi"),
   email: text("email"),
+  // Nomor WhatsApp buat kirim payslip lewat WAHA, format bebas (08xx / +62xx)
+  // - dinormalisasi ke 62xxx pas dikirim (lihat lib/kirimPayslip.ts).
+  noWa: text("no_wa"),
   // Legacy: field gabungan lama, gak dipakai di form manapun (dicek kosong
   // di semua data produksi). Dipertahankan biar kolom lama gak ilang tanpa
   // migrasi data, tapi UI baca/tulis lewat 3 kolom di bawah.

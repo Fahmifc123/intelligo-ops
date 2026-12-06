@@ -30,6 +30,7 @@ export async function PATCH(
       ...(body.nama !== undefined && { nama: String(body.nama).trim() }),
       ...(body.posisi !== undefined && { posisi: body.posisi || null }),
       ...(body.email !== undefined && { email: body.email || null }),
+      ...(body.noWa !== undefined && { noWa: body.noWa || null }),
       ...(body.bankName !== undefined && { bankName: body.bankName || null }),
       ...(body.bankAccountNumber !== undefined && {
         bankAccountNumber: body.bankAccountNumber || null,

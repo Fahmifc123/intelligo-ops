@@ -34,6 +34,7 @@ export async function POST(req: NextRequest) {
       tipe,
       posisi: tipe === "karyawan" ? body.posisi : null,
       email: body.email ?? null,
+      noWa: body.noWa ?? null,
       bankName: body.bankName ?? null,
       bankAccountNumber: body.bankAccountNumber ?? null,
       bankAccountName: body.bankAccountName ?? null,

@@ -8,6 +8,7 @@ type Trainer = {
   tipe: "trainer" | "karyawan";
   posisi: string | null;
   email: string | null;
+  noWa: string | null;
   bankName: string | null;
   bankAccountNumber: string | null;
   bankAccountName: string | null;
@@ -25,6 +26,7 @@ export default function TrainerPage() {
   const [tipe, setTipe] = useState<"trainer" | "karyawan">("trainer");
   const [posisi, setPosisi] = useState("");
   const [email, setEmail] = useState("");
+  const [noWa, setNoWa] = useState("");
   const [bankName, setBankName] = useState("");
   const [bankAccountNumber, setBankAccountNumber] = useState("");
   const [bankAccountName, setBankAccountName] = useState("");
@@ -72,6 +74,7 @@ export default function TrainerPage() {
           tipe,
           posisi: tipe === "karyawan" ? posisi : undefined,
           email: email || undefined,
+          noWa: noWa || undefined,
           bankName: bankName || undefined,
           bankAccountNumber: bankAccountNumber || undefined,
           bankAccountName: bankAccountName || undefined,
@@ -87,6 +90,7 @@ export default function TrainerPage() {
       setTipe("trainer");
       setPosisi("");
       setEmail("");
+      setNoWa("");
       setBankName("");
       setBankAccountNumber("");
       setBankAccountName("");
@@ -104,6 +108,7 @@ export default function TrainerPage() {
       nama: t.nama,
       posisi: t.posisi ?? "",
       email: t.email ?? "",
+      noWa: t.noWa ?? "",
       bankName: t.bankName ?? "",
       bankAccountNumber: t.bankAccountNumber ?? "",
       bankAccountName: t.bankAccountName ?? "",
@@ -328,6 +333,19 @@ export default function TrainerPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
+              <label htmlFor="trainer-wa" className="font-geist text-label-sm text-text-muted">
+                Nomor WhatsApp (buat kirim payslip)
+              </label>
+              <input
+                id="trainer-wa"
+                className={inputClass}
+                placeholder="08xxxxxxxxxx"
+                value={noWa}
+                onChange={(e) => setNoWa(e.target.value)}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="trainer-bank"
                 className="font-geist text-label-sm text-text-muted"
@@ -465,6 +483,12 @@ export default function TrainerPage() {
                           />
                           <input
                             className={inputClass}
+                            placeholder="Nomor WhatsApp"
+                            value={editDraft.noWa ?? ""}
+                            onChange={(e) => setEditDraft((d) => ({ ...d, noWa: e.target.value }))}
+                          />
+                          <input
+                            className={inputClass}
                             placeholder="Nama bank"
                             value={editDraft.bankName ?? ""}
                             onChange={(e) => setEditDraft((d) => ({ ...d, bankName: e.target.value }))}
@@ -546,7 +570,14 @@ export default function TrainerPage() {
                           )}
                         </div>
                       ) : (
-                        (t.email ?? "-")
+                        <div className="flex flex-col">
+                          <span>{t.email ?? "-"}</span>
+                          {t.noWa && (
+                            <span className="font-inter text-label-sm text-text-muted">
+                              WA {t.noWa}
+                            </span>
+                          )}
+                        </div>
                       )}
                     </td>
                     <td className="p-4 text-text-muted">
