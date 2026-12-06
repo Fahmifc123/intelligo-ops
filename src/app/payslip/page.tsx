@@ -487,7 +487,7 @@ export default function PayslipPage() {
     if (res.ok) load();
   }
 
-  /** Buka modal export n8n buat SATU payslip - isi jadwal dari yang udah ada (kalau ada). */
+  /** Buka modal kirim payslip buat SATU payslip - isi jadwal dari yang udah ada (kalau ada). */
   function openExport(p: Payslip) {
     setExportTarget({ ids: [p.id], label: namaPayslip(p), jadwalPembayaran: p.jadwalPembayaran });
     setExportJadwal(p.jadwalPembayaran ?? "");
@@ -506,7 +506,7 @@ export default function PayslipPage() {
     });
   }
 
-  /** Buka modal export n8n buat BEBERAPA payslip trainer yang sama sekaligus - digabung jadi satu baris. */
+  /** Buka modal kirim payslip buat BEBERAPA payslip trainer yang sama sekaligus - digabung jadi satu baris. */
   function openExportBatch() {
     const dipilih = payslips.filter((p) => exportSelection.has(p.id));
     if (dipilih.length === 0) return;
@@ -990,7 +990,7 @@ export default function PayslipPage() {
         ))}
       </div>
 
-      {/* Filter pengiriman (hasil callback n8n) + toggle riwayat */}
+      {/* Filter pengiriman + toggle riwayat */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-geist text-label-sm text-text-muted">Pengiriman:</span>
         {(
@@ -1160,7 +1160,7 @@ export default function PayslipPage() {
                   </span>
                   {p.dikirimAt && (
                     <span
-                      title="Konfirmasi dari n8n bahwa payslip sudah terkirim"
+                      title="Payslip sudah terkirim (email / WhatsApp)"
                       className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2.5 py-1 font-geist text-label-sm text-success"
                     >
                       <span className="material-symbols-outlined text-[14px]">mark_email_read</span>
@@ -1220,7 +1220,7 @@ export default function PayslipPage() {
                 {p.status === "belum_dibayar" && (
                   <>
                     <span
-                      title="Kirim dulu ke trainer lewat n8n sebelum bisa ditandai lunas"
+                      title="Kirim dulu payslip ke trainer sebelum bisa ditandai lunas"
                       className="flex items-center gap-1.5 self-center font-inter text-label-sm text-text-muted"
                     >
                       <span className="material-symbols-outlined text-[16px]">info</span>
@@ -1239,7 +1239,7 @@ export default function PayslipPage() {
                         setManualDibayar(false);
                         setManualError(null);
                       }}
-                      title="Konfirmasi payslip ini sudah dikirim (dan/atau dibayar) secara manual, di luar n8n"
+                      title="Konfirmasi payslip ini sudah dikirim (dan/atau dibayar) secara manual"
                       className="flex items-center gap-1.5 rounded-lg border border-outline-variant px-4 py-2 font-geist text-label-sm text-on-surface-variant transition-colors hover:bg-surface-container"
                     >
                       <span className="material-symbols-outlined text-[16px]">task_alt</span>
@@ -1270,7 +1270,7 @@ export default function PayslipPage() {
                   p.status === "lunas") && (
                   <button
                     onClick={() => openExport(p)}
-                    title="Kirim payslip ke trainer lewat n8n - status naik ke 'terkirim' setelah n8n konfirmasi"
+                    title="Kirim payslip ke trainer lewat email + WhatsApp"
                     className="flex items-center gap-1.5 rounded-lg border border-outline-variant px-4 py-2 font-geist text-label-sm text-on-surface-variant transition-colors hover:bg-surface-container"
                   >
                     <span className="material-symbols-outlined text-[16px]">output</span>
