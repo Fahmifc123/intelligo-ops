@@ -40,7 +40,7 @@ function htmlEmail(data: ExportPayload): string {
       </div>
       <p style="margin:0 0 20px 0;">Konfirmasi dapat dilakukan dengan membalas email ini atau WA dari kami dengan <strong>"Sudah sesuai"</strong>. Kalau ada yang tidak sesuai, balas dengan detail koreksinya.</p>
       <p style="margin:0 0 28px 0;">Terima kasih atas kerja sama yang telah diberikan.</p>
-      <p style="margin:0;">Salam,<br /><strong style="color:#023047;">Tim Learning Intelligo ID</strong></p>
+      <p style="margin:0;">Salam,<br /><strong style="color:#023047;">Finance Intelligo ID</strong></p>
     </div>
   </div>
 </div>`;
@@ -65,7 +65,7 @@ export async function kirimEmail(
       auth: { user: SMTP_USER, pass: SMTP_PASS },
     });
     await transporter.sendMail({
-      from: SMTP_FROM || `Tim Learning Intelligo ID <${SMTP_USER}>`,
+      from: SMTP_FROM || `Finance Intelligo ID <${SMTP_USER}>`,
       to,
       subject: `Pre-Payment Payslip – ${data.periode} - Intelligo ID`,
       html: htmlEmail(data),
