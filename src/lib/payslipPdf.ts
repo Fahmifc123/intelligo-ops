@@ -1,13 +1,20 @@
-import { PDFDocument, PDFFont, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, PDFFont, PDFPage, rgb } from "pdf-lib";
+import fontkit from "@pdf-lib/fontkit";
 import type { ExportPayload } from "@/lib/payslipExport";
-import { PAYSLIP_BG_JPG, PAYSLIP_LOGO_PNG } from "@/lib/payslipAssets";
+import {
+  PAYSLIP_LOGO_PNG,
+  RUBIK_BOLD_WOFF,
+  RUBIK_REGULAR_WOFF,
+} from "@/lib/payslipAssets";
 
 // PDF payslip dibikin langsung di aplikasi, meniru template Google Slides
-// lama (background + logo diambil dari PDF template itu). Koordinat di
+// lama. Header/footer digambar sebagai vektor (tajam di zoom berapa pun),
+// logo PNG resolusi tinggi, font Rubik. Koordinat di
 // bawah dalam point A4 (595 x 842), diukur dari ATAS halaman lalu dibalik
 // ke sistem pdf-lib (origin kiri-bawah) lewat helper `y()`.
 
 const NAVY = rgb(2 / 255, 48 / 255, 71 / 255);
+const ORANGE = rgb(1, 84 / 255, 0);
 const WHITE = rgb(1, 1, 1);
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
@@ -61,6 +68,31 @@ function wrap(font: PDFFont, text: string, size: number, maxW: number): string[]
   return lines.length ? lines : [""];
 }
 
+/** Poligon terisi; titik dalam koordinat dari ATAS halaman. */
+function poly(page: PDFPage, pts: [number, number][], color = NAVY) {
+  const d = pts.map(([x, t], i) => `${i ? "L" : "M"} ${x} ${t}`).join(" ") + " Z";
+  // drawSvgPath: origin di (0, PAGE_H) dan sumbu y ke bawah - pas sama "dari atas".
+  page.drawSvgPath(d, { x: 0, y: PAGE_H, color, borderWidth: 0 });
+}
+
+function gambarHeaderFooter(page: PDFPage) {
+  // Header
+  poly(page, [[0, 0], [352.8, 0], [352.8, 64.6], [0, 64.6]]);
+  poly(page, [[352.8, 0], [PAGE_W, 0], [PAGE_W, 41.3], [587.4, 50.7], [352.8, 50.7]]);
+  poly(page, [[352.8, 50.7], [446.7, 50.7], [442.2, 64.6], [352.8, 64.6]], ORANGE);
+  page.drawCircle({ x: 451.5, y: y(56.3), size: 2.3, color: NAVY });
+  page.drawLine({ start: { x: 455, y: y(56.3) }, end: { x: 592, y: y(56.3) }, thickness: 0.9, color: NAVY });
+  page.drawLine({ start: { x: 592, y: y(56.3) }, end: { x: PAGE_W, y: y(48) }, thickness: 0.9, color: NAVY });
+  // Lingkaran logo: piringan putih, cincin navy
+  page.drawCircle({ x: 83, y: y(63.8), size: 64.6, color: WHITE });
+  page.drawCircle({ x: 83, y: y(63.8), size: 55.6, borderColor: NAVY, borderWidth: 4, color: WHITE });
+
+  // Footer
+  poly(page, [[0, 783.7], [358.5, 783.7], [313.4, 823.9], [0, 823.9]]);
+  poly(page, [[0, 823.9], [313.4, 823.9], [332.2, 807.8], [476.7, 807.8], [435.4, PAGE_H], [0, PAGE_H]], ORANGE);
+  poly(page, [[435.4, PAGE_H], [502.2, 787.5], [524.7, 787.5], [PAGE_W, 731.2], [PAGE_W, PAGE_H]]);
+}
+
 export async function buatPayslipPdf(data: ExportPayload): Promise<Uint8Array> {
   const items: Item[] = JSON.parse(data.items_json);
   const doc = await PDFDocument.create();
@@ -68,14 +100,15 @@ export async function buatPayslipPdf(data: ExportPayload): Promise<Uint8Array> {
   doc.setAuthor("Intelligo ID");
 
   const page = doc.addPage([PAGE_W, PAGE_H]);
-  const reg = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  doc.registerFontkit(fontkit);
+  const reg = await doc.embedFont(base64KeBytes(RUBIK_REGULAR_WOFF), { subset: true });
+  const bold = await doc.embedFont(base64KeBytes(RUBIK_BOLD_WOFF), { subset: true });
 
-  const bg = await doc.embedJpg(base64KeBytes(PAYSLIP_BG_JPG));
-  page.drawImage(bg, { x: 0, y: 0, width: PAGE_W, height: PAGE_H });
+  gambarHeaderFooter(page);
   const logo = await doc.embedPng(base64KeBytes(PAYSLIP_LOGO_PNG));
-  const d = 108;
-  page.drawImage(logo, { x: 84 - d / 2, y: y(62) - d / 2, width: d, height: d });
+  const lw = 66;
+  const lh = (lw * logo.height) / logo.width;
+  page.drawImage(logo, { x: 83 - lw / 2, y: y(63.8) - lh / 2, width: lw, height: lh });
 
   const text = (s: string, x: number, top: number, size: number, font = reg, color = NAVY) =>
     page.drawText(aman(font, s), { x, y: y(top), size, font, color });

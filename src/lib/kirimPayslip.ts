@@ -120,7 +120,8 @@ async function kirimWaFonnte(
   };
   try {
     const f = await kirim(true);
-    if (f.ok) return { ok: true, info: `WA Fonnte (dengan PDF) terkirim ke ${nomor}` };
+    if (f.ok) // Fonnte paket gratis balas sukses tapi diam-diam buang lampirannya.
+    return { ok: true, info: `WA Fonnte terkirim ke ${nomor} (PDF ikut kalau paket Fonnte mendukung lampiran)` };
     const t = await kirim(false);
     if (t.ok) return { ok: true, info: `WA Fonnte teks terkirim ke ${nomor} (kirim PDF gagal: ${f.reason})` };
     return { ok: false, info: `WA Fonnte gagal: ${f.reason}; teks: ${t.reason}` };
