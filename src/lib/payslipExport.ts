@@ -118,6 +118,9 @@ export async function buildExportPayload(ids: string[]): Promise<ExportResult> {
       ratePerSesi: payslipItem.ratePerSesi,
       kelasId: kelas.id,
       kelasNama: kelas.nama,
+      kelasTipe: kelas.tipe,
+      pertemuanKe: sesi.pertemuanKe,
+      tanggal: sesi.tanggal,
     })
     .from(payslipItem)
     .innerJoin(sesi, eq(payslipItem.sesiId, sesi.id))
@@ -130,24 +133,38 @@ export async function buildExportPayload(ids: string[]): Promise<ExportResult> {
 
   // Kelompokin per kelas -> 1 baris items_json per kelas, digabung lintas
   // semua payslip yang dipilih.
-  const perKelas = new Map<string, { program: string; jumlahSesi: number; totalFee: number }>();
+  const perKelas = new Map<
+    string,
+    {
+      program: string;
+      tipe: string;
+      jumlahSesi: number;
+      totalFee: number;
+      pertemuan: number[];
+      tanggal: string[];
+    }
+  >();
   for (const it of items) {
     const row = perKelas.get(it.kelasId) ?? {
       program: it.kelasNama,
+      tipe: it.kelasTipe,
       jumlahSesi: 0,
       totalFee: 0,
+      pertemuan: [],
+      tanggal: [],
     };
     row.jumlahSesi += 1;
     row.totalFee += it.ratePerSesi;
+    row.pertemuan.push(it.pertemuanKe);
+    if (it.tanggal) row.tanggal.push(it.tanggal.slice(0, 10));
     perKelas.set(it.kelasId, row);
   }
 
   const itemsJson = Array.from(perKelas.values()).map((row) => ({
     program: row.program,
-    // "detail" digenerate otomatis dari periode - "4 sesi, Agustus 2026",
-    // atau "4 sesi, Agustus 2026, September 2026" kalau digabung lintas
-    // periode. Gak ada input manual (disepakati: full otomatis).
-    detail: `${row.jumlahSesi} sesi, ${periodeGabungan}`,
+    // "detail" dirangkai otomatis (rule-based) dari data sesi beneran, mis.
+    // "Mengajar 10 sesi kelas private (pertemuan 1–10), 3–28 November 2026".
+    detail: deskripsiKegiatan(row, periodeGabungan),
     jumlah_sesi: row.jumlahSesi,
     fee_per_sesi: Math.round(row.totalFee / row.jumlahSesi),
   }));
@@ -168,6 +185,50 @@ export async function buildExportPayload(ids: string[]): Promise<ExportResult> {
     items_json: JSON.stringify(itemsJson),
     },
   };
+}
+
+const KATA_TIPE: Record<string, string> = {
+  private: "kelas private",
+  bootcamp: "bootcamp",
+  mbc: "kelas MBC",
+  corporate: "training corporate",
+};
+
+/** [1,2,3,5,7,8] -> "1–3, 5, 7–8" */
+function rangkumAngka(nums: number[]): string {
+  const u = Array.from(new Set(nums)).sort((a, b) => a - b);
+  const parts: string[] = [];
+  for (let i = 0; i < u.length; i++) {
+    let j = i;
+    while (j + 1 < u.length && u[j + 1] === u[j] + 1) j++;
+    parts.push(j > i ? `${u[i]}–${u[j]}` : `${u[i]}`);
+    i = j;
+  }
+  return parts.join(", ");
+}
+
+/** Rentang tanggal ringkas: "3–28 November 2026" / "28 Oktober – 5 November 2026" / "12 November 2026". */
+function rentangTanggal(tgl: string[]): string | null {
+  const t = tgl.filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort();
+  if (t.length === 0) return null;
+  const [y1, m1, d1] = t[0].split("-");
+  const [y2, m2, d2] = t[t.length - 1].split("-");
+  const bln = (m: string) => BULAN_LABEL[m] ?? m;
+  const h = (d: string) => String(Number(d));
+  if (t[0] === t[t.length - 1]) return `${h(d1)} ${bln(m1)} ${y1}`;
+  if (y1 === y2 && m1 === m2) return `${h(d1)}–${h(d2)} ${bln(m1)} ${y1}`;
+  if (y1 === y2) return `${h(d1)} ${bln(m1)} – ${h(d2)} ${bln(m2)} ${y1}`;
+  return `${h(d1)} ${bln(m1)} ${y1} – ${h(d2)} ${bln(m2)} ${y2}`;
+}
+
+function deskripsiKegiatan(
+  row: { tipe: string; jumlahSesi: number; pertemuan: number[]; tanggal: string[] },
+  periodeGabungan: string
+): string {
+  const jenis = KATA_TIPE[row.tipe] ?? "kelas";
+  const pert = rangkumAngka(row.pertemuan);
+  const waktu = rentangTanggal(row.tanggal) ?? periodeGabungan;
+  return `Mengajar ${row.jumlahSesi} sesi ${jenis} (pertemuan ${pert}), ${waktu}`;
 }
 
 /** "2026-08" -> "Agustus 2026" */
