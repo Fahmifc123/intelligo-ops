@@ -198,7 +198,7 @@ export async function buatPayslipPdf(data: ExportPayload): Promise<Uint8Array> {
   text("Catatan", LX, totalTop + 26, 11, bold);
   const notes = [
     "Pembayaran fee akan dilakukan pada akhir bulan yang berjalan atau awal bulan setelah bulan yang berjalan.",
-    "Jika ada ketidaksesuaian data (jumlah sesi, nominal, atau data rekening), mohon konfirmasi maksimal 1x24 jam setelah dokumen ini diterima. Konfirmasi melalui WA.",
+    "Jika ada ketidaksesuaian data (jumlah sesi, nominal, atau data rekening), mohon konfirmasi maksimal 1x24 jam setelah dokumen ini diterima. Konfirmasi wajib melalui balasan email.",
   ];
   let nt = totalTop + 42;
   for (const n of notes) {

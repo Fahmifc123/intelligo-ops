@@ -38,7 +38,7 @@ function htmlEmail(data: ExportPayload): string {
       <div style="background-color:#FFF3ED;border-left:4px solid #FF5400;padding:14px 16px;margin:0 0 20px 0;border-radius:6px;">
         <p style="margin:0;color:#023047;">Mohon bantuannya untuk melakukan konfirmasi kesesuaian data (<strong>jumlah sesi, nominal, dan rekening</strong>) maksimal dalam waktu <strong style="color:#FF5400;">1 × 24 jam</strong> sejak payslip ini diterima.</p>
       </div>
-      <p style="margin:0 0 20px 0;">Konfirmasi dapat dilakukan dengan membalas email ini atau WA dari kami dengan <strong>"Sudah sesuai"</strong>. Kalau ada yang tidak sesuai, balas dengan detail koreksinya.</p>
+      <p style="margin:0 0 20px 0;">Konfirmasi <strong>wajib</strong> dilakukan dengan <strong>membalas email ini</strong> dengan <strong>"Sudah sesuai"</strong>. Kalau ada yang tidak sesuai, balas email ini dengan detail koreksinya.</p>
       <p style="margin:0 0 28px 0;">Terima kasih atas kerja sama yang telah diberikan.</p>
       <p style="margin:0;">Salam,<br /><strong style="color:#023047;">Finance Intelligo ID</strong></p>
     </div>
@@ -97,8 +97,9 @@ function captionWa(data: ExportPayload): string {
       ? `\n\nTotal pembayaran: *${total}*\nJadwal pembayaran (estimasi): *${data.jadwal_pembayaran}*`
       : "") +
     `\n\nMohon cek kesesuaian jumlah sesi, nominal, dan rekening di PDF payslip tersebut, ` +
-    `lalu konfirmasi maksimal 1x24 jam dengan membalas *"Sudah sesuai"* di WA ini atau di email. ` +
-    `Kalau ada yang tidak sesuai, balas dengan detail koreksinya ya. Terima kasih.`
+    `lalu konfirmasi maksimal 1x24 jam. Konfirmasi *wajib lewat balasan email* payslip tersebut ` +
+    `dengan *"Sudah sesuai"* (bukan lewat WA). Kalau ada yang tidak sesuai, balas email tersebut ` +
+    `dengan detail koreksinya ya. Terima kasih.`
   );
 }
 
