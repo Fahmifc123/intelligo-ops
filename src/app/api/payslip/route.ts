@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { payslip, payslipItem, sesi, kelas, trainer } from "@/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { hitungRatePerSesi } from "@/lib/feeQuery";
+import { teksTambahan } from "@/lib/payslipExport";
 
 // GET /api/payslip?trainerId=...&periode=2026-08 (keduanya opsional filter)
 // Balikin payslip beserta ringkasan jumlah sesi & total fee-nya. Payslip
@@ -24,6 +25,7 @@ export async function GET(req: NextRequest) {
       periode: payslip.periode,
       status: payslip.status,
       catatan: payslip.catatan,
+      deskripsiTambahan: payslip.deskripsiTambahan,
       createdAt: payslip.createdAt,
       finalizedAt: payslip.finalizedAt,
       jadwalPembayaran: payslip.jadwalPembayaran,
@@ -115,6 +117,7 @@ export async function POST(req: NextRequest) {
         periode,
         nominal: Number(nominal),
         catatan: body.catatan ?? null,
+        deskripsiTambahan: teksTambahan(body.deskripsiTambahan),
       })
       .returning();
     return NextResponse.json(row, { status: 201 });
@@ -190,7 +193,12 @@ export async function POST(req: NextRequest) {
 
   const [row] = await db
     .insert(payslip)
-    .values({ trainerId, periode, catatan: body.catatan ?? null })
+    .values({
+      trainerId,
+      periode,
+      catatan: body.catatan ?? null,
+      deskripsiTambahan: teksTambahan(body.deskripsiTambahan),
+    })
     .returning();
 
   await db.insert(payslipItem).values(

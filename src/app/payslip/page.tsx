@@ -58,6 +58,8 @@ type Payslip = {
   trainerNama: string;
   // Cuma keisi kalau tipe "karyawan".
   posisi: string | null;
+  // Tambahan kalimat deskripsi di PDF (setelah deskripsi otomatis).
+  deskripsiTambahan: string | null;
   // Kontak penerima payslip (dari data trainer).
   noWa: string | null;
   email: string | null;
@@ -118,6 +120,8 @@ export default function PayslipPage() {
   const [wTrainerId, setWTrainerId] = useState("");
   const [wKaryawanId, setWKaryawanId] = useState("");
   const [wNominal, setWNominal] = useState("");
+  // Deskripsi tambahan buat PDF - opsional, ditempel setelah deskripsi otomatis.
+  const [wDeskripsi, setWDeskripsi] = useState("");
   // Bisa lebih dari satu - satu payslip boleh nyakup sesi dari beberapa
   // kelas sekaligus (mis. trainer A ngajar 3 kelas, digabung jadi 1 payslip).
   const [wKelasIds, setWKelasIds] = useState<Set<string>>(new Set());
@@ -200,6 +204,7 @@ export default function PayslipPage() {
     setWTrainerId("");
     setWKaryawanId("");
     setWNominal("");
+    setWDeskripsi("");
     setWKelasIds(new Set());
     setWSesiDetail([]);
     setWChecked(new Set());
@@ -226,6 +231,7 @@ export default function PayslipPage() {
     const [bulan, tahun] = [p.periode.split("-")[1], p.periode.split("-")[0]];
     setWBulan(bulan);
     setWTahun(tahun);
+    setWDeskripsi(p.deskripsiTambahan ?? "");
     setWMsg(null);
     setWizardOpen(true);
 
@@ -401,7 +407,11 @@ export default function PayslipPage() {
         ? await fetch(`/api/payslip/${wEditingId}`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ periode: wPeriode, nominal: Number(wNominal) }),
+            body: JSON.stringify({
+              periode: wPeriode,
+              nominal: Number(wNominal),
+              deskripsiTambahan: wDeskripsi,
+            }),
           })
         : await fetch("/api/payslip", {
             method: "POST",
@@ -411,6 +421,7 @@ export default function PayslipPage() {
               trainerId: wKaryawanId,
               periode: wPeriode,
               nominal: Number(wNominal),
+              deskripsiTambahan: wDeskripsi,
             }),
           });
       const data = await res.json();
@@ -433,7 +444,11 @@ export default function PayslipPage() {
       ? await fetch(`/api/payslip/${wEditingId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ periode: wPeriode, sesiIds: Array.from(wChecked) }),
+          body: JSON.stringify({
+            periode: wPeriode,
+            sesiIds: Array.from(wChecked),
+            deskripsiTambahan: wDeskripsi,
+          }),
         })
       : await fetch("/api/payslip", {
           method: "POST",
@@ -442,6 +457,7 @@ export default function PayslipPage() {
             trainerId: wTrainerId,
             periode: wPeriode,
             sesiIds: Array.from(wChecked),
+            deskripsiTambahan: wDeskripsi,
           }),
         });
 
@@ -1522,6 +1538,24 @@ export default function PayslipPage() {
                     </div>
                   </div>
 
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="w-deskripsi" className="font-geist text-label-sm text-text-muted">
+                      Deskripsi tambahan di PDF (opsional)
+                    </label>
+                    <textarea
+                      id="w-deskripsi"
+                      rows={2}
+                      maxLength={500}
+                      className={inputClass}
+                      placeholder="Mis. Termasuk 1 sesi pengganti tanggal 12 November"
+                      value={wDeskripsi}
+                      onChange={(e) => setWDeskripsi(e.target.value)}
+                    />
+                    <span className="font-inter text-label-sm text-text-muted">
+                      Kosong = pakai deskripsi otomatis. Kalau diisi, ditambahkan setelah deskripsi otomatis.
+                    </span>
+                  </div>
+
                   {wMsg && <p className="font-inter text-body-sm text-error">{wMsg}</p>}
                 </div>
               )}
@@ -1686,6 +1720,24 @@ export default function PayslipPage() {
                         ))}
                       </select>
                     </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="w-deskripsi" className="font-geist text-label-sm text-text-muted">
+                      Deskripsi tambahan di PDF (opsional)
+                    </label>
+                    <textarea
+                      id="w-deskripsi"
+                      rows={2}
+                      maxLength={500}
+                      className={inputClass}
+                      placeholder="Mis. Termasuk 1 sesi pengganti tanggal 12 November"
+                      value={wDeskripsi}
+                      onChange={(e) => setWDeskripsi(e.target.value)}
+                    />
+                    <span className="font-inter text-label-sm text-text-muted">
+                      Kosong = pakai deskripsi otomatis. Kalau diisi, ditambahkan setelah deskripsi otomatis.
+                    </span>
                   </div>
 
                   {wMsg && <p className="font-inter text-body-sm text-error">{wMsg}</p>}

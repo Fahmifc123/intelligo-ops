@@ -1,0 +1,1 @@
+ALTER TABLE `payslip` ADD `deskripsi_tambahan` text;

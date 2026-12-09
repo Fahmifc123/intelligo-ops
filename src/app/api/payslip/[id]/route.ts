@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { payslip, payslipItem, sesi } from "@/db/schema";
 import { eq, inArray, ne, and } from "drizzle-orm";
 import { hitungRatePerSesi } from "@/lib/feeQuery";
+import { teksTambahan } from "@/lib/payslipExport";
 
 const VALID_STATUS = ["draft", "belum_dibayar", "terkirim", "lunas"] as const;
 type Status = (typeof VALID_STATUS)[number];
@@ -129,6 +130,9 @@ export async function PUT(
       .set({
         nominal: Number(body.nominal),
         ...(body.periode !== undefined && { periode: body.periode }),
+        ...(body.deskripsiTambahan !== undefined && {
+          deskripsiTambahan: teksTambahan(body.deskripsiTambahan),
+        }),
       })
       .where(eq(payslip.id, id))
       .returning();
@@ -198,12 +202,11 @@ export async function PUT(
   );
 
   let row = existing;
-  if (body.periode !== undefined && body.periode !== existing.periode) {
-    [row] = await db
-      .update(payslip)
-      .set({ periode: body.periode })
-      .where(eq(payslip.id, id))
-      .returning();
+  const patch: { periode?: string; deskripsiTambahan?: string | null } = {};
+  if (body.periode !== undefined && body.periode !== existing.periode) patch.periode = body.periode;
+  if (body.deskripsiTambahan !== undefined) patch.deskripsiTambahan = teksTambahan(body.deskripsiTambahan);
+  if (Object.keys(patch).length > 0) {
+    [row] = await db.update(payslip).set(patch).where(eq(payslip.id, id)).returning();
   }
 
   return NextResponse.json(row);

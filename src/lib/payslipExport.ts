@@ -3,6 +3,13 @@ import { payslip, payslipItem, sesi, kelas, trainer } from "@/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { BULAN_LABEL } from "@/lib/ui";
 
+/** Rapikan input deskripsi tambahan payslip - string kosong jadi null. */
+export function teksTambahan(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const t = v.trim().slice(0, 500);
+  return t || null;
+}
+
 export type ExportPayload = {
   periode: string;
   jadwal_pembayaran: string;
@@ -30,6 +37,7 @@ export async function buildExportPayload(ids: string[]): Promise<ExportResult> {
       periode: payslip.periode,
       status: payslip.status,
       jadwalPembayaran: payslip.jadwalPembayaran,
+      deskripsiTambahan: payslip.deskripsiTambahan,
       trainerNama: trainer.nama,
       posisi: trainer.posisi,
       trainerEmail: trainer.email,
@@ -76,7 +84,7 @@ export async function buildExportPayload(ids: string[]): Promise<ExportResult> {
 
     const itemsJson = rows.map((r) => ({
       program: r.posisi,
-      detail: periodeLabel(r.periode),
+      detail: gabungDeskripsi(periodeLabel(r.periode), r.deskripsiTambahan),
       jumlah_sesi: 1,
       fee_per_sesi: Math.round(r.nominal ?? 0),
     }));
@@ -160,11 +168,16 @@ export async function buildExportPayload(ids: string[]): Promise<ExportResult> {
     perKelas.set(it.kelasId, row);
   }
 
+  // Deskripsi tambahan dari payslip (kalau digabung beberapa payslip, semua
+  // teks unik-nya disambung) - ditempel setelah deskripsi otomatis.
+  const tambahanGabungan =
+    Array.from(new Set(rows.map((r) => r.deskripsiTambahan).filter(Boolean))).join(". ") || null;
+
   const itemsJson = Array.from(perKelas.values()).map((row) => ({
     program: row.program,
     // "detail" dirangkai otomatis (rule-based) dari data sesi beneran, mis.
     // "Mengajar 10 sesi kelas private (pertemuan 1–10), 3–28 November 2026".
-    detail: deskripsiKegiatan(row, periodeGabungan),
+    detail: gabungDeskripsi(deskripsiKegiatan(row, periodeGabungan), tambahanGabungan),
     jumlah_sesi: row.jumlahSesi,
     fee_per_sesi: Math.round(row.totalFee / row.jumlahSesi),
   }));
@@ -219,6 +232,12 @@ function rentangTanggal(tgl: string[]): string | null {
   if (y1 === y2 && m1 === m2) return `${h(d1)}–${h(d2)} ${bln(m1)} ${y1}`;
   if (y1 === y2) return `${h(d1)} ${bln(m1)} – ${h(d2)} ${bln(m2)} ${y1}`;
   return `${h(d1)} ${bln(m1)} ${y1} – ${h(d2)} ${bln(m2)} ${y2}`;
+}
+
+/** "Deskripsi otomatis" + ". " + "tambahan" (kalau ada). */
+function gabungDeskripsi(otomatis: string, tambahan: string | null): string {
+  if (!tambahan) return otomatis;
+  return `${otomatis}. ${tambahan}`;
 }
 
 function deskripsiKegiatan(

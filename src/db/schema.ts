@@ -155,6 +155,9 @@ export const payslip = sqliteTable("payslip", {
   // dikunci, siap dibayar) -> lunas (duit udah keluar).
   status: text("status").notNull().default("draft"), // draft | belum_dibayar | lunas
   catatan: text("catatan"),
+  // Tambahan kalimat buat kolom "Detail Kegiatan / Deskripsi" di PDF -
+  // ditempel SETELAH deskripsi otomatis. Kosong = deskripsi otomatis aja.
+  deskripsiTambahan: text("deskripsi_tambahan"),
   createdAt: text("created_at").default(sql`(current_timestamp)`),
   finalizedAt: text("finalized_at"),
   paidAt: text("paid_at"),
