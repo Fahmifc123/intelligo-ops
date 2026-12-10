@@ -106,6 +106,17 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 
+/**
+ * Berita/keterangan transfer, mis. "Fee Intelligo Periode November 2026".
+ * Dijaga <= 36 karakter (batas umum kolom berita di aplikasi bank).
+ */
+function beritaTransfer(p: Payslip): string {
+  const [y, m] = p.periode.split("-");
+  const bulan = BULAN_LABEL[m] ?? m;
+  const panjang = `Fee Intelligo Periode ${bulan} ${y}`;
+  return panjang.length <= 36 ? panjang : `Fee Intelligo ${bulan} ${y}`;
+}
+
 /** Info rekening tujuan transfer + tombol salin per field. */
 function RekeningTransfer({ p }: { p: Payslip }) {
   const [disalin, setDisalin] = useState<string | null>(null);
@@ -130,6 +141,7 @@ function RekeningTransfer({ p }: { p: Payslip }) {
     { key: "norek", label: "No. Rek", nilai: p.bankAccountNumber, mono: true },
     { key: "nama", label: "Atas nama", nilai: p.bankAccountName },
     { key: "nominal", label: "Nominal", nilai: String(Math.round(p.totalFee)), mono: true },
+    { key: "berita", label: "Berita", nilai: beritaTransfer(p) },
   ];
   return (
     <div className="mt-3 flex flex-col gap-1 rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2">
