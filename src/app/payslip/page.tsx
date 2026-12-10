@@ -63,6 +63,10 @@ type Payslip = {
   // Kontak penerima payslip (dari data trainer).
   noWa: string | null;
   email: string | null;
+  // Rekening tujuan transfer (dari data trainer).
+  bankName: string | null;
+  bankAccountNumber: string | null;
+  bankAccountName: string | null;
   nominal: number | null;
   periode: string;
   status: string;
@@ -101,6 +105,58 @@ const STATUS_STYLE: Record<string, string> = {
   lunas: "bg-success/10 text-success",
 };
 
+
+/** Info rekening tujuan transfer + tombol salin per field. */
+function RekeningTransfer({ p }: { p: Payslip }) {
+  const [disalin, setDisalin] = useState<string | null>(null);
+  const salin = async (key: string, teks: string) => {
+    try {
+      await navigator.clipboard.writeText(teks);
+      setDisalin(key);
+      setTimeout(() => setDisalin((k) => (k === key ? null : k)), 1500);
+    } catch {
+      // Clipboard bisa ditolak browser - teks tetap kelihatan buat disalin manual.
+    }
+  };
+  if (!p.bankAccountNumber && !p.bankName && !p.bankAccountName) {
+    return (
+      <p className="mt-2 font-inter text-label-sm text-error">
+        Data rekening belum diisi - lengkapi di halaman Trainer.
+      </p>
+    );
+  }
+  const baris: { key: string; label: string; nilai: string | null; mono?: boolean }[] = [
+    { key: "bank", label: "Bank", nilai: p.bankName },
+    { key: "norek", label: "No. Rek", nilai: p.bankAccountNumber, mono: true },
+    { key: "nama", label: "Atas nama", nilai: p.bankAccountName },
+    { key: "nominal", label: "Nominal", nilai: String(Math.round(p.totalFee)), mono: true },
+  ];
+  return (
+    <div className="mt-3 flex flex-col gap-1 rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2">
+      {baris.map((b) => (
+        <div key={b.key} className="flex items-center gap-2 font-inter text-body-sm">
+          <span className="w-20 shrink-0 text-text-muted">{b.label}</span>
+          <span className={`min-w-0 flex-1 truncate text-on-surface-variant ${b.mono ? "tabular-nums" : ""}`}>
+            {b.key === "nominal" ? formatRupiah(p.totalFee) : (b.nilai ?? "-")}
+          </span>
+          {b.nilai && (
+            <button
+              type="button"
+              onClick={() => salin(b.key, b.nilai as string)}
+              title={`Salin ${b.label.toLowerCase()}`}
+              className="flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 font-geist text-label-sm text-primary transition-colors hover:bg-surface-container"
+            >
+              <span className="material-symbols-outlined text-[16px]">
+                {disalin === b.key ? "check" : "content_copy"}
+              </span>
+              {disalin === b.key ? "Disalin" : "Salin"}
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function PayslipPage() {
   const [payslips, setPayslips] = useState<Payslip[]>([]);
@@ -1205,6 +1261,9 @@ export default function PayslipPage() {
                   <p className="mt-1 font-inter text-body-sm text-text-muted">
                     {Array.from(new Set(p.sesi.map((s) => s.kelasNama))).join(", ")}
                   </p>
+                )}
+                {(p.status === "belum_dibayar" || p.status === "terkirim") && (
+                  <RekeningTransfer p={p} />
                 )}
               </div>
             </div>
