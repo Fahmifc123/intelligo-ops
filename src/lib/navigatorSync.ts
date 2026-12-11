@@ -1,6 +1,6 @@
 import { db } from "@/db";
-import { sesi, trainer, kelas } from "@/db/schema";
-import { and, eq } from "drizzle-orm";
+import { sesi, trainer, kelas, payslipItem } from "@/db/schema";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   extractSheetId,
   fetchSheetRows as fetchSheetRowsBase,
@@ -271,6 +271,9 @@ export type SyncResult = {
   inserted: number;
   updated: number;
   skipped: number;
+  deleted: number;
+  /** Sesi yang sudah gak ada di sheet tapi dipertahankan karena sudah masuk payslip. */
+  keptInPayslip: number[];
   errors: string[];
 };
 
@@ -333,8 +336,12 @@ export async function syncKelasFromNavigator(kelasId: string): Promise<SyncResul
     inserted: 0,
     updated: 0,
     skipped: 0,
+    deleted: 0,
+    keptInPayslip: [],
     errors: [],
   };
+
+  const pertemuanDiSheet = new Set<number>();
 
   for (const row of rows) {
     const pertemuanRaw = row[cols.pertemuan];
@@ -351,6 +358,8 @@ export async function syncKelasFromNavigator(kelasId: string): Promise<SyncResul
       result.skipped++;
       continue;
     }
+
+    pertemuanDiSheet.add(pertemuanKe);
 
     let status: "selesai" | "belum";
     let sesiTrainerId: string | null;
@@ -439,6 +448,34 @@ export async function syncKelasFromNavigator(kelasId: string): Promise<SyncResul
     }
   }
 
+  // Sheet = sumber kebenaran: sesi hasil sync yang sudah tidak ada di sheet
+  // (baris dihapus/diperpendek) ikut dihapus. Aman: hanya sesi source
+  // navigator_sync (sesi manual tidak disentuh), dan sesi yang sudah masuk
+  // payslip dipertahankan. Sheet tanpa baris sesi sama sekali tidak memicu
+  // penghapusan (mencegah kelas terkosongkan oleh sheet kosong/salah tab).
+  if (pertemuanDiSheet.size > 0) {
+    const lama = await db
+      .select()
+      .from(sesi)
+      .where(and(eq(sesi.kelasId, k.id), eq(sesi.source, "navigator_sync")));
+    const yatim = lama.filter((x) => !pertemuanDiSheet.has(x.pertemuanKe));
+    if (yatim.length > 0) {
+      const dipakai = await db
+        .select({ sesiId: payslipItem.sesiId })
+        .from(payslipItem)
+        .where(inArray(payslipItem.sesiId, yatim.map((x) => x.id)));
+      const terkunci = new Set(dipakai.map((x) => x.sesiId));
+      for (const x of yatim) {
+        if (terkunci.has(x.id)) {
+          result.keptInPayslip.push(x.pertemuanKe);
+        } else {
+          await db.delete(sesi).where(eq(sesi.id, x.id));
+          result.deleted++;
+        }
+      }
+    }
+  }
+
   await db
     .update(kelas)
     .set({ navigatorLastSyncedAt: new Date().toISOString() })
@@ -463,6 +500,8 @@ export async function syncAllKelas(): Promise<SyncResult[]> {
         inserted: 0,
         updated: 0,
         skipped: 0,
+        deleted: 0,
+        keptInPayslip: [],
         errors: [e instanceof Error ? e.message : String(e)],
       });
     }

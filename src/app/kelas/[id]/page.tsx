@@ -101,7 +101,7 @@ export default function KelasDetailPage() {
       if (!res.ok) setSyncMsg(`Gagal: ${data.error}`);
       else
         setSyncMsg(
-          `Sync selesai: ${data.inserted} sesi baru, ${data.updated} diupdate, ${data.rowsRead} baris dibaca.`
+          `Sync selesai: ${data.inserted} sesi baru, ${data.updated} diupdate, ${data.deleted ?? 0} dihapus (tidak ada di sheet), ${data.rowsRead} baris dibaca.${data.keptInPayslip?.length ? ` Pertemuan ${data.keptInPayslip.join(", ")} tidak ada di sheet tapi sudah masuk payslip, jadi dipertahankan.` : ""}`
         );
     } catch (e) {
       setSyncMsg(`Gagal: ${e instanceof Error ? e.message : String(e)}`);
