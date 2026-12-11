@@ -7,16 +7,27 @@ export const maxDuration = 60; // tool kirim_payslip nunggu SMTP/WA
 
 // Endpoint MCP "Intelligo Ops" (Streamable HTTP, balasan JSON biasa).
 // Dipasang di claude.ai sebagai custom connector dengan header
-//   Authorization: Bearer <OPS_MCP_TOKEN>
+//   Authorization: Bearer <OPS_MCP_TOKEN>   (atau X-Auth-Token: <OPS_MCP_TOKEN>)
 // proxy.ts ngebiarin path ini lewat tanpa cookie login, JADI pengecekan token
 // di bawah ini satu-satunya gerbangnya: fail-closed (token kosong / terlalu
 // pendek = semua ditolak) dan dibandingin konstan-waktu.
+function sama(given: string, expected: string): boolean {
+  const g = Buffer.from(given);
+  const e = Buffer.from(expected);
+  return g.length === e.length && timingSafeEqual(g, e);
+}
+
+// Dua bentuk yang diterima (form connector claude.ai kadang cuma nyediain
+// nama header preset seperti "x-auth-token"):
+//   Authorization: Bearer <token>
+//   X-Auth-Token: <token>
 function tokenValid(req: NextRequest): boolean {
   const token = process.env.OPS_MCP_TOKEN;
   if (!token || token.length < 32) return false;
-  const given = Buffer.from(req.headers.get("authorization") ?? "");
-  const expected = Buffer.from(`Bearer ${token}`);
-  return given.length === expected.length && timingSafeEqual(given, expected);
+  return (
+    sama(req.headers.get("authorization") ?? "", `Bearer ${token}`) ||
+    sama(req.headers.get("x-auth-token") ?? "", token)
+  );
 }
 
 const server = buatMcpServer(

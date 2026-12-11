@@ -27,7 +27,7 @@ Tool cuma membungkus route handler yang sudah ada, jadi aturan bisnis tetap satu
 | `tandai_lunas` | terkirim -> lunas; **dua langkah** | ya |
 
 ## Keamanan
-- Endpoint dilewatkan dari login cookie di `proxy.ts`, jadi **satu-satunya gerbang** adalah
+- Endpoint dilewatkan dari login cookie di `proxy.ts`, jadi **satu-satunya gerbang** adalah (`X-Auth-Token: <token>` juga diterima, untuk form connector yang tidak punya `Authorization`)
   header `Authorization: Bearer <OPS_MCP_TOKEN>` (fail-closed, token minimal 32 karakter,
   dibandingkan konstan-waktu).
 - Token = akses penuh ke data payslip (termasuk rekening). Simpan hanya di env Vercel
