@@ -325,6 +325,12 @@ export async function syncKelasFromNavigator(kelasId: string): Promise<SyncResul
       result.skipped++;
       continue;
     }
+    if (pertemuanKe < 1) {
+      // "Pertemuan 0" di sheet Learning Navigator = baris info/link kelas
+      // (pra-pelatihan, link meeting), bukan sesi mengajar - diabaikan.
+      result.skipped++;
+      continue;
+    }
 
     let status: "selesai" | "belum";
     let sesiTrainerId: string | null;
