@@ -26,7 +26,7 @@ export { extractSheetId };
 const HEADER_ALIASES: Record<string, string[]> = {
   pertemuan: ["pertemuan"],
   trainer: ["trainer"],
-  tanggal: ["date", "tanggal"],
+  tanggal: ["date", "tanggal", "hari"],
   materi: ["judul materi", "materi", "topik"],
   record: ["record", "link record"],
 };
@@ -137,7 +137,7 @@ export function butuhTrainerManual(cols: Record<string, number>): boolean {
  * Makanya format DD/MM/YYYY & DD-MM-YYYY di-parse manual di sini,
  * bukan diserahkan ke `Date` constructor.
  */
-function excelSerialToDate(value: unknown): string | null {
+export function excelSerialToDate(value: unknown): string | null {
   if (value === null || value === undefined || value === "") return null;
   if (typeof value !== "string") return null;
 
@@ -175,6 +175,26 @@ function excelSerialToDate(value: unknown): string | null {
     }
     return null;
   }
+
+  // Format teks: "Saturday, October 31, 2026", "Sabtu, 31 Oktober 2026",
+  // "31 Oct 2026". Nama hari dibuang, bulan dicocokkan manual (EN & ID).
+  const BULAN: Record<string, number> = {
+    jan: 1, january: 1, januari: 1, feb: 2, february: 2, februari: 2,
+    mar: 3, march: 3, maret: 3, apr: 4, april: 4, may: 5, mei: 5,
+    jun: 6, june: 6, juni: 6, jul: 7, july: 7, juli: 7,
+    aug: 8, august: 8, agu: 8, agt: 8, agustus: 8, sep: 9, sept: 9, september: 9,
+    oct: 10, october: 10, okt: 10, oktober: 10, nov: 11, november: 11, nop: 11,
+    dec: 12, december: 12, des: 12, desember: 12,
+  };
+  const teks = trimmed.toLowerCase().replace(/^[a-z']+,\s*/, "");
+  const buatISO = (y: number, m: number, d: number) =>
+    m >= 1 && m <= 12 && d >= 1 && d <= 31 && y > 2000
+      ? `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`
+      : null;
+  const mdy = teks.match(/^([a-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/);
+  if (mdy && BULAN[mdy[1]]) return buatISO(+mdy[3], BULAN[mdy[1]], +mdy[2]);
+  const dmyTeks = teks.match(/^(\d{1,2})\s+([a-z]+)\.?,?\s+(\d{4})$/);
+  if (dmyTeks && BULAN[dmyTeks[2]]) return buatISO(+dmyTeks[3], BULAN[dmyTeks[2]], +dmyTeks[1]);
 
   return null;
 }
