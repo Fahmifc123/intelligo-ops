@@ -157,6 +157,7 @@ export const opsTools: Tool[] = [
           tipe: t.tipe,
           email: t.email,
           noWa: t.noWa,
+          alias: t.alias,
           rekeningLengkap: Boolean(t.bankName && t.bankAccountNumber && t.bankAccountName),
         }));
     },

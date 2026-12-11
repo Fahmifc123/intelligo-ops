@@ -272,6 +272,7 @@ export const opsToolsData: Tool[] = [
         posisi: S,
         email: S,
         noWa: S,
+        alias: { type: "string", description: "Nama panggilan/variasi tulisan di sheet Navigator, pisahkan koma (mis. 'Ode, Odeh')" },
         bankName: S,
         bankAccountNumber: S,
         bankAccountName: S,
@@ -282,16 +283,16 @@ export const opsToolsData: Tool[] = [
     async run(a) {
       const r = await panggil(postTrainer as Handler, "/api/trainer", {
         method: "POST",
-        body: pilih(a, ["nama", "tipe", "posisi", "email", "noWa", "bankName", "bankAccountNumber", "bankAccountName"]),
+        body: pilih(a, ["nama", "tipe", "posisi", "email", "noWa", "alias", "bankName", "bankAccountNumber", "bankAccountName"]),
       });
       return { ok: true, id: r.id, nama: r.nama };
     },
   },
   {
     name: "ubah_trainer",
-    description: "Ubah data trainer/karyawan (yang tidak dikirim tidak berubah): nama, posisi, email, noWa, bankName, bankAccountNumber, bankAccountName.",
+    description: "Ubah data trainer/karyawan (yang tidak dikirim tidak berubah): nama, posisi, email, noWa, alias (nama panggilan/variasi tulisan di sheet Navigator, pisahkan koma), bankName, bankAccountNumber, bankAccountName.",
     inputSchema: obj(
-      { id: S, nama: S, posisi: S, email: S, noWa: S, bankName: S, bankAccountNumber: S, bankAccountName: S },
+      { id: S, nama: S, posisi: S, email: S, noWa: S, alias: S, bankName: S, bankAccountNumber: S, bankAccountName: S },
       ["id"]
     ),
     annotations: { destructiveHint: false, title: "Ubah trainer" },
@@ -300,7 +301,7 @@ export const opsToolsData: Tool[] = [
       const r = await panggil(patchTrainer as Handler, `/api/trainer/${id}`, {
         method: "PATCH",
         id,
-        body: pilih(a, ["nama", "posisi", "email", "noWa", "bankName", "bankAccountNumber", "bankAccountName"]),
+        body: pilih(a, ["nama", "posisi", "email", "noWa", "alias", "bankName", "bankAccountNumber", "bankAccountName"]),
       });
       return { ok: true, id: r.id, nama: r.nama };
     },

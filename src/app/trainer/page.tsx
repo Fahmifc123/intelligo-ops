@@ -9,6 +9,7 @@ type Trainer = {
   posisi: string | null;
   email: string | null;
   noWa: string | null;
+  alias: string | null;
   bankName: string | null;
   bankAccountNumber: string | null;
   bankAccountName: string | null;
@@ -27,6 +28,7 @@ export default function TrainerPage() {
   const [posisi, setPosisi] = useState("");
   const [email, setEmail] = useState("");
   const [noWa, setNoWa] = useState("");
+  const [alias, setAlias] = useState("");
   const [bankName, setBankName] = useState("");
   const [bankAccountNumber, setBankAccountNumber] = useState("");
   const [bankAccountName, setBankAccountName] = useState("");
@@ -75,6 +77,7 @@ export default function TrainerPage() {
           posisi: tipe === "karyawan" ? posisi : undefined,
           email: email || undefined,
           noWa: noWa || undefined,
+          alias: alias || undefined,
           bankName: bankName || undefined,
           bankAccountNumber: bankAccountNumber || undefined,
           bankAccountName: bankAccountName || undefined,
@@ -91,6 +94,7 @@ export default function TrainerPage() {
       setPosisi("");
       setEmail("");
       setNoWa("");
+      setAlias("");
       setBankName("");
       setBankAccountNumber("");
       setBankAccountName("");
@@ -109,6 +113,7 @@ export default function TrainerPage() {
       posisi: t.posisi ?? "",
       email: t.email ?? "",
       noWa: t.noWa ?? "",
+      alias: t.alias ?? "",
       bankName: t.bankName ?? "",
       bankAccountNumber: t.bankAccountNumber ?? "",
       bankAccountName: t.bankAccountName ?? "",
@@ -346,6 +351,19 @@ export default function TrainerPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
+              <label htmlFor="trainer-alias" className="font-geist text-label-sm text-text-muted">
+                Nama panggilan di sheet Navigator (opsional, pisahkan koma)
+              </label>
+              <input
+                id="trainer-alias"
+                className={inputClass}
+                placeholder="Mis. Ode, Odeh"
+                value={alias}
+                onChange={(e) => setAlias(e.target.value)}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="trainer-bank"
                 className="font-geist text-label-sm text-text-muted"
@@ -489,6 +507,12 @@ export default function TrainerPage() {
                           />
                           <input
                             className={inputClass}
+                            placeholder="Nama panggilan di sheet (mis. Ode, Odeh)"
+                            value={editDraft.alias ?? ""}
+                            onChange={(e) => setEditDraft((d) => ({ ...d, alias: e.target.value }))}
+                          />
+                          <input
+                            className={inputClass}
                             placeholder="Nama bank"
                             value={editDraft.bankName ?? ""}
                             onChange={(e) => setEditDraft((d) => ({ ...d, bankName: e.target.value }))}
@@ -575,6 +599,11 @@ export default function TrainerPage() {
                           {t.noWa && (
                             <span className="font-inter text-label-sm text-text-muted">
                               WA {t.noWa}
+                            </span>
+                          )}
+                          {t.alias && (
+                            <span className="font-inter text-label-sm text-text-muted">
+                              Alias: {t.alias}
                             </span>
                           )}
                         </div>

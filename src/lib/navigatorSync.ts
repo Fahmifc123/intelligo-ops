@@ -269,9 +269,17 @@ export async function syncKelasFromNavigator(kelasId: string): Promise<SyncResul
   // bisa diajar gantian, jadi nama yang muncul belum tentu trainer utama.
   // Dicocokin case-insensitive biar "budi" di sheet tetap ketemu "Budi".
   const semuaTrainer = await db.select().from(trainer);
+  // Nama lengkap dulu (prioritas), baru alias/nama panggilan - alias yang
+  // bentrok dengan nama lengkap atau alias trainer lain dilewati.
   const trainerByNama = new Map(
     semuaTrainer.map((x) => [x.nama.trim().toLowerCase(), x])
   );
+  for (const x of semuaTrainer) {
+    for (const a of (x.alias ?? "").split(/[,;|]/)) {
+      const key = a.trim().toLowerCase();
+      if (key && !trainerByNama.has(key)) trainerByNama.set(key, x);
+    }
+  }
 
   const allRows = await fetchSheetRows(k.navigatorSheetId, k.navigatorTabName || undefined);
   if (allRows.length === 0) {
