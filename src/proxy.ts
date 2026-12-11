@@ -15,7 +15,8 @@ import { decryptSessionToken, SESSION_COOKIE_NAME } from "@/lib/session";
 
 // /api/n8n/* dipanggil server n8n (gak punya cookie login) - tiap route di
 // bawahnya wajib cek Bearer N8N_SECRET sendiri (lihat lib/n8n.ts).
-const PUBLIC_PATHS = ["/login", "/api/auth/login"];
+// /api/mcp = endpoint MCP buat Claude; dijaga Bearer OPS_MCP_TOKEN di route-nya sendiri.
+const PUBLIC_PATHS = ["/login", "/api/auth/login", "/api/mcp"];
 const PUBLIC_PREFIXES = ["/api/n8n/"];
 
 function isPublicPath(pathname: string): boolean {
