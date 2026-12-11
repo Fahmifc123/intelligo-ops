@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { buatMcpServer } from "@/lib/mcpServer";
 import { opsTools } from "@/lib/opsTools";
+import { opsToolsData } from "@/lib/opsToolsData";
 
 export const maxDuration = 60; // tool kirim_payslip nunggu SMTP/WA
 
@@ -35,12 +36,13 @@ const server = buatMcpServer(
     name: "intelligo-ops",
     version: "1.0.0",
     instructions:
-      "Tool untuk mengelola payslip trainer Intelligo ID. Aksi yang tidak bisa ditarik (kirim_payslip, tandai_lunas) " +
+      "Tool untuk mengelola Intelligo Ops: kelas, sesi, trainer, rekap fee, sync navigator, dan payslip trainer. " +
+      "Aksi yang menghapus atau tidak bisa ditarik (kirim_payslip, tandai_lunas, hapus_*, sync semua kelas, konfirmasi_manual_payslip) " +
       "WAJIB dua langkah: panggil tanpa 'konfirmasi' untuk preview, tampilkan ringkasannya ke user, dan jalankan dengan " +
       "konfirmasi=true HANYA setelah user menyetujui secara eksplisit di chat. Jangan menebak id; ambil dari list_*. " +
       "Periode payslip = bulan sesi terakhir (YYYY-MM).",
   },
-  opsTools
+  [...opsTools, ...opsToolsData]
 );
 
 export async function POST(req: NextRequest) {

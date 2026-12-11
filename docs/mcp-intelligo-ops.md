@@ -12,19 +12,19 @@ Pesan yang kita tangani: `initialize`, `notifications/initialized`, `tools/list`
 
 Tool cuma membungkus route handler yang sudah ada, jadi aturan bisnis tetap satu tempat.
 
-## Tool
-| Tool | Fungsi | Mengubah data |
-|---|---|---|
-| `ringkasan_payslip` | jumlah & total per status | tidak |
-| `list_payslip` | daftar payslip (filter status/periode/nama) | tidak |
-| `detail_payslip` | rekening, nominal, berita transfer, sesi | tidak |
-| `list_trainer` | trainer + kelengkapan data | tidak |
-| `sesi_siap_payslip` | sesi selesai yang belum masuk payslip | tidak |
-| `isi_no_wa_trainer` | isi nomor WA | ya (ringan) |
-| `buat_payslip_draft` | buat payslip draft | ya |
-| `finalisasi_payslip` | draft -> belum_dibayar | ya |
-| `kirim_payslip` | email PDF + WA; **dua langkah (preview dulu)** | ya, tidak bisa ditarik |
-| `tandai_lunas` | terkirim -> lunas; **dua langkah** | ya |
+## Tool (30)
+Semua tool membungkus route handler yang ada, jadi aturan penolakan aplikasi tetap berlaku
+(mis. trainer yang masih dipakai tidak bisa dihapus). Tool bertanda ⚠ wajib **dua langkah**:
+tanpa `konfirmasi: true` hanya PREVIEW.
+
+| Area | Tool |
+|---|---|
+| Payslip (baca) | `ringkasan_payslip`, `list_payslip`, `detail_payslip` (rekening + berita transfer), `riwayat_pengiriman` |
+| Payslip (ubah) | `sesi_siap_payslip`, `buat_payslip_draft`, `buat_payslip_karyawan`, `edit_payslip_draft`, `finalisasi_payslip`, `mundurkan_status_payslip`, ⚠`hapus_payslip_draft`, ⚠`kirim_payslip`, ⚠`tandai_lunas`, ⚠`konfirmasi_manual_payslip` |
+| Kelas | `list_kelas`, `detail_kelas`, `buat_kelas`, `ubah_kelas` (termasuk aturan fee), ⚠`hapus_kelas` |
+| Sesi | `list_sesi`, `tambah_sesi`, `ubah_sesi`, ⚠`hapus_sesi` |
+| Trainer | `list_trainer`, `tambah_trainer`, `ubah_trainer`, `isi_no_wa_trainer`, ⚠`hapus_trainer` |
+| Fee & sync | `rekap_fee`, ⚠`sync_navigator` (semua kelas; satu kelas langsung) |
 
 ## Keamanan
 - Endpoint dilewatkan dari login cookie di `proxy.ts`, jadi **satu-satunya gerbang** adalah (`X-Auth-Token: <token>` juga diterima, untuk form connector yang tidak punya `Authorization`)

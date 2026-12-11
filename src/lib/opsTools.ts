@@ -21,9 +21,9 @@ import { buildExportPayload } from "@/lib/payslipExport";
  */
 
 type Ctx = { params: Promise<{ id: string }> };
-type Handler = (req: NextRequest, ctx?: Ctx) => Promise<Response>;
+export type Handler = (req: NextRequest, ctx?: Ctx) => Promise<Response>;
 
-async function panggil(
+export async function panggil(
   handler: Handler,
   url: string,
   opts?: { method?: string; body?: unknown; id?: string }
@@ -41,17 +41,17 @@ async function panggil(
   return data;
 }
 
-const str = (v: unknown, nama: string): string => {
+export const str = (v: unknown, nama: string): string => {
   if (typeof v !== "string" || !v.trim()) throw new Error(`${nama} wajib diisi (teks)`);
   return v.trim();
 };
-const strArr = (v: unknown, nama: string): string[] => {
+export const strArr = (v: unknown, nama: string): string[] => {
   if (!Array.isArray(v) || v.length === 0 || v.some((x) => typeof x !== "string"))
     throw new Error(`${nama} wajib diisi (daftar id, minimal 1)`);
   return v as string[];
 };
 const periodeLabel = (p: string) => `${BULAN_LABEL[p.split("-")[1]] ?? p.split("-")[1]} ${p.split("-")[0]}`;
-const rp = (n: number) => "Rp" + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+export const rp = (n: number) => "Rp" + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 const berita = (periode: string) => {
   const [y, m] = periode.split("-");
   const t = `Fee Intelligo Periode ${BULAN_LABEL[m] ?? m} ${y}`;
