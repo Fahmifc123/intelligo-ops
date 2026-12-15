@@ -120,6 +120,13 @@
       "when": 1796961874596,
       "tag": "0016_pale_baron_strucker",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797309691410,
+      "tag": "0017_high_dragon_man",
+      "breakpoints": true
     }
   ]
 }

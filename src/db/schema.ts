@@ -86,6 +86,11 @@ export const sesi = sqliteTable("sesi", {
   // gak dirugikan. Lihat trainerEfektif() & petaRateSesi().
   tanpaFee: integer("tanpa_fee", { mode: "boolean" }).notNull().default(false),
   linkRecord: text("link_record"),
+  // Nominal fee SESI INI saja (rupiah), menimpa hitungan dari aturan fee
+  // kelas. Dipakai buat sesi yang bobotnya beda dari sesi biasa, mis.
+  // presentasi 1 blok 2 jam di kelas weekend yang rate-nya Rp150.000 per
+  // hari 4 jam (jadi Rp75.000). null = pakai aturan fee kelas seperti biasa.
+  rateOverride: real("rate_override"),
   source: text("source").notNull().default("manual"), // manual | navigator_sync
   createdAt: text("created_at").default(sql`(current_timestamp)`),
 });

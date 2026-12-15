@@ -38,6 +38,7 @@ export async function hitungRatePerSesi(): Promise<Record<string, number>> {
         sesiTrainerId: sesi.trainerId,
         kelasTrainerId: kelas.trainerId,
         tanpaFee: sesi.tanpaFee,
+        rateOverride: sesi.rateOverride,
       })
       .from(sesi)
       .leftJoin(kelas, eq(sesi.kelasId, kelas.id)),
@@ -64,5 +65,13 @@ export async function hitungRatePerSesi(): Promise<Record<string, number>> {
     index[kunciFee(r.kelasId, r.trainerId)] = r;
   }
 
-  return petaRateSesi(semuaSesi, index);
+  const peta = petaRateSesi(semuaSesi, index);
+  // Sesi dengan rateOverride memakai nominalnya sendiri (tetap di luar
+  // pembagi skema paket supaya sesi lain di kelas itu tidak ikut berubah).
+  for (const r of rows) {
+    if (!r.tanpaFee && r.rateOverride !== null && r.rateOverride !== undefined) {
+      peta[r.id] = r.rateOverride;
+    }
+  }
+  return peta;
 }

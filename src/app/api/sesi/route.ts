@@ -19,6 +19,7 @@ export async function GET(req: NextRequest) {
       trainerId: sesi.trainerId,
       kelasTrainerId: kelas.trainerId,
       tanpaFee: sesi.tanpaFee,
+      rateOverride: sesi.rateOverride,
     })
     .from(sesi)
     .leftJoin(kelas, eq(sesi.kelasId, kelas.id));
@@ -46,6 +47,7 @@ export async function POST(req: NextRequest) {
       linkRecord: body.linkRecord ?? null,
       // Kosong = ngikut trainer utama kelas (dipakai kelas satu trainer).
       trainerId: body.trainerId || null,
+      rateOverride: typeof body.rateOverride === "number" ? body.rateOverride : null,
     })
     .returning();
   return NextResponse.json(row, { status: 201 });

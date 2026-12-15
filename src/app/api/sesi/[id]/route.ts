@@ -18,6 +18,10 @@ export async function PATCH(
       ...(body.linkRecord !== undefined && { linkRecord: body.linkRecord }),
       // "" dari dropdown = balik ngikut trainer utama kelas.
       ...(body.trainerId !== undefined && { trainerId: body.trainerId || null }),
+      // null = hapus override, balik ke aturan fee kelas.
+      ...(body.rateOverride !== undefined && {
+        rateOverride: typeof body.rateOverride === "number" ? body.rateOverride : null,
+      }),
     })
     .where(eq(sesi.id, id))
     .returning();

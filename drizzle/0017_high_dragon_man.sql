@@ -1,0 +1,1 @@
+ALTER TABLE `sesi` ADD `rate_override` real;

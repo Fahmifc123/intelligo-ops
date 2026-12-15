@@ -214,6 +214,7 @@ export const opsToolsData: Tool[] = [
         status: { type: "string", enum: STATUS_SESI },
         linkRecord: S,
         trainerId: S,
+        rateOverride: { type: "number", description: "Nominal fee sesi ini (Rp), menimpa aturan fee kelas. Mis. 75000 untuk presentasi 1 blok 2 jam." },
       },
       ["kelasId", "pertemuanKe"]
     ),
@@ -221,7 +222,7 @@ export const opsToolsData: Tool[] = [
     async run(a) {
       const r = await panggil(postSesi as Handler, "/api/sesi", {
         method: "POST",
-        body: pilih(a, ["kelasId", "pertemuanKe", "tanggal", "materi", "status", "linkRecord", "trainerId"]),
+        body: pilih(a, ["kelasId", "pertemuanKe", "tanggal", "materi", "status", "linkRecord", "trainerId", "rateOverride"]),
       });
       return { ok: true, id: r.id, pertemuanKe: r.pertemuanKe };
     },
@@ -230,7 +231,7 @@ export const opsToolsData: Tool[] = [
     name: "ubah_sesi",
     description: "Ubah sesi: tandai selesai/batal (status), tanggal, materi, linkRecord, atau trainerId pengganti ('' = kembali ke trainer utama). Sesi yang sudah masuk payslip sebaiknya tidak diubah statusnya.",
     inputSchema: obj(
-      { id: S, status: { type: "string", enum: STATUS_SESI }, tanggal: S, materi: S, linkRecord: S, trainerId: S },
+      { id: S, status: { type: "string", enum: STATUS_SESI }, tanggal: S, materi: S, linkRecord: S, trainerId: S, rateOverride: { type: "number", description: "Nominal fee sesi ini (Rp); kirim null untuk menghapus override." } },
       ["id"]
     ),
     annotations: { destructiveHint: false, title: "Ubah sesi" },
@@ -239,7 +240,7 @@ export const opsToolsData: Tool[] = [
       const r = await panggil(patchSesi as Handler, `/api/sesi/${id}`, {
         method: "PATCH",
         id,
-        body: pilih(a, ["status", "tanggal", "materi", "linkRecord", "trainerId"]),
+        body: pilih(a, ["status", "tanggal", "materi", "linkRecord", "trainerId", "rateOverride"]),
       });
       return { ok: true, id: r.id, pertemuanKe: r.pertemuanKe, status: r.status };
     },
