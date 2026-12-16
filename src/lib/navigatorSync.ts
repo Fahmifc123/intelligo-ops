@@ -419,6 +419,23 @@ export async function syncKelasFromNavigator(kelasId: string): Promise<SyncResul
       .where(and(eq(sesi.kelasId, k.id), eq(sesi.pertemuanKe, pertemuanKe)));
 
     if (existing.length > 0) {
+      // Sesi yang sudah masuk payslip dikunci: status, trainer, dan flag fee
+      // tidak boleh berubah gara-gara sync (sheet sering punya baris kosong
+      // atau multi-baris per pertemuan yang bikin status turun ke "belum").
+      // Hanya info jadwal (tanggal, materi, link record) yang diperbarui.
+      const [terkunci] = await db
+        .select({ id: payslipItem.id })
+        .from(payslipItem)
+        .where(eq(payslipItem.sesiId, existing[0].id))
+        .limit(1);
+      if (terkunci) {
+        await db
+          .update(sesi)
+          .set({ tanggal, materi, linkRecord: record })
+          .where(eq(sesi.id, existing[0].id));
+        result.updated++;
+        continue;
+      }
       await db
         .update(sesi)
         .set({
