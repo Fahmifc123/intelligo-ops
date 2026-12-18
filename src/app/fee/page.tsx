@@ -45,6 +45,8 @@ export default function FeePage() {
   const [kelasList, setKelasList] = useState<Kelas[]>([]);
   const [trainerFilter, setTrainerFilter] = useState("all");
   const [kelasFilter, setKelasFilter] = useState("all");
+  // Filter status pembayaran (client-side): hanya mempengaruhi tabel detail.
+  const [statusFilter, setStatusFilter] = useState<"all" | "lunas" | "menunggu" | "payslip">("all");
 
   async function load(trainerId?: string, kelasId?: string) {
     const params = new URLSearchParams();
@@ -82,6 +84,26 @@ export default function FeePage() {
   const sesiBelumDibayarCount = rows.reduce((sum, r) => sum + r.sesiBelumDibayar, 0);
   const totalBelumDiPayslip = rows.reduce((sum, r) => sum + r.feeBelumDiPayslip, 0);
   const sesiBelumDiPayslipCount = rows.reduce((sum, r) => sum + r.sesiBelumDiPayslip, 0);
+
+  // Baris tabel setelah filter status: kalau status dipilih, jumlah sesi dan
+  // fee yang ditampilkan hanya milik status itu, dan trainer tanpa sesi di
+  // status itu disembunyikan.
+  const rowsTampil = useMemo(() => {
+    if (statusFilter === "all") return rows;
+    return rows
+      .map((r) => {
+        const [jumlahSesi, totalFee] =
+          statusFilter === "lunas"
+            ? [r.sesiLunas, r.feeLunas]
+            : statusFilter === "menunggu"
+              ? [r.sesiBelumDibayar, r.feeBelumDibayar]
+              : [r.sesiBelumDiPayslip, r.feeBelumDiPayslip];
+        return { ...r, jumlahSesi, totalFee, perKelas: undefined };
+      })
+      .filter((r) => r.jumlahSesi > 0);
+  }, [rows, statusFilter]);
+  const totalTampil = rowsTampil.reduce((sum, r) => sum + r.totalFee, 0);
+  const sesiTampil = rowsTampil.reduce((sum, r) => sum + r.jumlahSesi, 0);
 
   // "Belum terlaksana" = sesi yang belum ditandai selesai, dihitung dari
   // data sesi beneran. Ikut filter trainer + kelas yang aktif -
@@ -223,9 +245,25 @@ export default function FeePage() {
             ))}
           </select>
         </div>
-        {(trainerFilter !== "all" || kelasFilter !== "all") && (
+        <div className="flex flex-1 flex-col gap-1.5 sm:min-w-[160px]">
+          <label htmlFor="filter-status" className="font-geist text-label-sm text-text-muted">
+            Status
+          </label>
+          <select
+            id="filter-status"
+            className={inputClass}
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+          >
+            <option value="all">Semua Status</option>
+            <option value="lunas">Sudah Lunas</option>
+            <option value="menunggu">Menunggu Dibayar</option>
+            <option value="payslip">Belum Di-payslip</option>
+          </select>
+        </div>
+        {(trainerFilter !== "all" || kelasFilter !== "all" || statusFilter !== "all") && (
           <button
-            onClick={() => applyFilters("all", "all")}
+            onClick={() => { setStatusFilter("all"); applyFilters("all", "all"); }}
             className="rounded-lg px-3 py-2 font-geist text-label-sm text-text-muted underline underline-offset-4 hover:text-primary"
           >
             Reset filter
@@ -408,14 +446,14 @@ export default function FeePage() {
               </tr>
             </thead>
             <tbody className="font-inter text-body-sm">
-              {rows.length === 0 && (
+              {rowsTampil.length === 0 && (
                 <tr>
                   <td colSpan={5} className="p-6 text-center text-text-muted">
                     Belum ada sesi selesai buat dihitung.
                   </td>
                 </tr>
               )}
-              {rows.map((r) => {
+              {rowsTampil.map((r) => {
                 // Rate rata-rata diturunin dari data yang ada (total fee / jumlah sesi),
                 // bukan angka baru - satu trainer bisa ngajar beberapa kelas dgn rate beda.
                 const rataRata = r.jumlahSesi > 0 ? r.totalFee / r.jumlahSesi : 0;
@@ -478,13 +516,13 @@ export default function FeePage() {
                 );
               })}
             </tbody>
-            {rows.length > 0 && (
+            {rowsTampil.length > 0 && (
               <tfoot>
                 <tr className="bg-surface-container-low font-geist">
                   <td className="p-4 pl-6 font-semibold text-primary">Total</td>
-                  <td className="p-4 font-semibold text-primary">{totalSesiSelesai} Sesi</td>
+                  <td className="p-4 font-semibold text-primary">{sesiTampil} Sesi</td>
                   <td className="p-4" />
-                  <td className="p-4 font-bold text-primary">{formatRupiah(total)}</td>
+                  <td className="p-4 font-bold text-primary">{formatRupiah(totalTampil)}</td>
                   <td className="p-4 pr-6" />
                 </tr>
               </tfoot>
@@ -494,7 +532,7 @@ export default function FeePage() {
 
         <div className="flex flex-col items-start justify-between gap-3 border-t border-outline-variant bg-surface-container-lowest px-6 py-4 sm:flex-row sm:items-center">
           <span className="font-inter text-body-sm text-text-muted">
-            Menampilkan {rows.length} trainer
+            Menampilkan {rowsTampil.length} trainer
           </span>
           {/* TODO: belum diimplementasi - pagination belum ada di API */}
           <div className="flex gap-1">
