@@ -83,7 +83,7 @@ export async function buildExportPayload(ids: string[]): Promise<ExportResult> {
     }
 
     const itemsJson = rows.map((r) => ({
-      program: r.posisi,
+      program: r.posisi ?? "Honor mengajar",
       detail: gabungDeskripsi(periodeLabel(r.periode), r.deskripsiTambahan),
       jumlah_sesi: 1,
       fee_per_sesi: Math.round(r.nominal ?? 0),

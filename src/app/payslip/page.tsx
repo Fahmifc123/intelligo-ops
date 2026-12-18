@@ -186,6 +186,9 @@ export default function PayslipPage() {
   // "trainer" = alur lama (pilih trainer -> kelas -> sesi). "karyawan" =
   // non-trainer, langsung isi nominal - gak ada kelas/sesi buat direkap.
   const [wTipe, setWTipe] = useState<"trainer" | "karyawan">("trainer");
+  // Mode "manual": payslip sekali jalan tanpa kelas/sesi (nominal + keterangan
+  // kegiatan), untuk trainer MAUPUN karyawan. Di backend sama dengan tipe karyawan.
+  const [wManual, setWManual] = useState(false);
   const [step, setStep] = useState<0 | 1 | 2 | 3>(0);
   const [wTrainerId, setWTrainerId] = useState("");
   const [wKaryawanId, setWKaryawanId] = useState("");
@@ -270,6 +273,7 @@ export default function PayslipPage() {
   function openWizard() {
     setStep(0);
     setWTipe("trainer");
+    setWManual(false);
     setWEditingId(null);
     setWTrainerId("");
     setWKaryawanId("");
@@ -286,8 +290,9 @@ export default function PayslipPage() {
     setWizardOpen(true);
   }
 
-  function chooseTipe(tipe: "trainer" | "karyawan") {
-    setWTipe(tipe);
+  function chooseTipe(tipe: "trainer" | "karyawan" | "manual") {
+    setWManual(tipe === "manual");
+    setWTipe(tipe === "manual" ? "karyawan" : tipe);
     setStep(1);
   }
 
@@ -306,6 +311,7 @@ export default function PayslipPage() {
     setWizardOpen(true);
 
     if (p.tipe === "karyawan") {
+      setWManual(!p.posisi);
       setWKaryawanId(p.trainerId);
       setWNominal(p.nominal != null ? String(p.nominal) : "");
       setStep(3);
@@ -705,7 +711,13 @@ export default function PayslipPage() {
       (k.trainers ?? []).some((t) => t.trainerId === wTrainerId)
   );
   const wTrainerNama = trainers.find((t) => t.id === wTrainerId)?.nama ?? "";
-  const wKaryawanNama = karyawanList.find((k) => k.id === wKaryawanId)?.nama ?? "";
+  // Mode manual boleh memilih trainer maupun karyawan.
+  const penerimaManual: { id: string; nama: string; posisi: string }[] = [
+    ...trainers.map((t) => ({ id: t.id, nama: t.nama, posisi: "Trainer" })),
+    ...karyawanList.filter((k) => !trainers.some((t) => t.id === k.id)),
+  ];
+  const daftarPenerima = wManual ? penerimaManual : karyawanList;
+  const wKaryawanNama = daftarPenerima.find((k) => k.id === wKaryawanId)?.nama ?? "";
   const wKelasNamaGabungan = kelasList
     .filter((k) => wKelasIds.has(k.id))
     .map((k) => k.nama)
@@ -1362,7 +1374,7 @@ export default function PayslipPage() {
                   <h3 className="font-geist text-headline-sm text-primary">{namaPayslip(p)}</h3>
                   {p.tipe === "karyawan" && (
                     <span className="inline-flex items-center rounded-full bg-surface-container px-2.5 py-1 font-geist text-label-sm text-on-surface-variant">
-                      {p.posisi}
+                      {p.posisi ?? "Manual"}
                     </span>
                   )}
                   <span
@@ -1561,6 +1573,23 @@ export default function PayslipPage() {
                     </span>
                   </button>
                   <button
+                    onClick={() => chooseTipe("manual")}
+                    className="flex items-center justify-between rounded-lg border border-outline-variant px-4 py-4 text-left transition-colors hover:border-primary hover:bg-neutral-light-bg"
+                  >
+                    <div>
+                      <p className="font-geist text-label-md text-primary">
+                        Manual (tanpa kelas)
+                      </p>
+                      <p className="mt-0.5 font-inter text-body-sm text-text-muted">
+                        Kegiatan sekali jalan, mis. private course 1 hari - isi nominal dan
+                        keterangan langsung, tanpa kelas atau sheet navigator.
+                      </p>
+                    </div>
+                    <span className="material-symbols-outlined text-[18px] text-outline">
+                      chevron_right
+                    </span>
+                  </button>
+                  <button
                     onClick={() => chooseTipe("karyawan")}
                     disabled={!karyawanList.length}
                     className="flex items-center justify-between rounded-lg border border-outline-variant px-4 py-4 text-left transition-colors hover:border-primary hover:bg-neutral-light-bg disabled:cursor-not-allowed disabled:opacity-50"
@@ -1585,7 +1614,7 @@ export default function PayslipPage() {
               {/* Step 1: pilih trainer atau karyawan */}
               {step === 1 && wTipe === "karyawan" && (
                 <div className="flex flex-col gap-2">
-                  {karyawanList.map((k) => (
+                  {daftarPenerima.map((k) => (
                     <button
                       key={k.id}
                       onClick={() => pickKaryawan(k.id)}
@@ -1687,7 +1716,7 @@ export default function PayslipPage() {
                     className="flex w-fit items-center gap-1 font-geist text-label-sm text-text-muted hover:text-primary"
                   >
                     <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-                    Ganti karyawan ({wKaryawanNama})
+                    {wManual ? "Ganti penerima" : "Ganti karyawan"} ({wKaryawanNama})
                   </button>
 
                   <div className="flex flex-col gap-1.5">
@@ -1736,14 +1765,18 @@ export default function PayslipPage() {
 
                   <div className="flex flex-col gap-1.5">
                     <label htmlFor="w-deskripsi" className="font-geist text-label-sm text-text-muted">
-                      Deskripsi tambahan di PDF (opsional)
+                      {wManual ? "Keterangan kegiatan di PDF (wajib)" : "Deskripsi tambahan di PDF (opsional)"}
                     </label>
                     <textarea
                       id="w-deskripsi"
                       rows={2}
                       maxLength={500}
                       className={inputClass}
-                      placeholder="Mis. Termasuk 1 sesi pengganti tanggal 12 November"
+                      placeholder={
+                        wManual
+                          ? "Mis. Mengajar Private Course Python (4 jam), 3 November 2026"
+                          : "Mis. Termasuk 1 sesi pengganti tanggal 12 November"
+                      }
                       value={wDeskripsi}
                       onChange={(e) => setWDeskripsi(e.target.value)}
                     />
@@ -1950,7 +1983,7 @@ export default function PayslipPage() {
                 </span>
                 <button
                   onClick={simpanPayslip}
-                  disabled={wCreating || !wNominal || Number(wNominal) <= 0}
+                  disabled={wCreating || !wNominal || Number(wNominal) <= 0 || (wManual && !wDeskripsi.trim())}
                   className="flex items-center gap-2 rounded-lg bg-primary px-6 py-2.5 font-geist text-label-md text-on-primary shadow-sm transition-colors hover:bg-primary-container disabled:opacity-50"
                 >
                   <span className="material-symbols-outlined text-[18px]">receipt_long</span>
