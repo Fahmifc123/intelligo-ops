@@ -1341,7 +1341,7 @@ export default function PayslipPage() {
             className="flex flex-col gap-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-5 transition-shadow hover:shadow-md lg:flex-row lg:items-center lg:justify-between"
           >
             <div className="flex items-start gap-4">
-              {p.status !== "draft" && (
+              {p.status !== "draft" && p.status !== "lunas" && (
                 <input
                   type="checkbox"
                   aria-label={`Pilih payslip ${namaPayslip(p)} periode ${p.periode} buat export gabungan`}
@@ -1480,9 +1480,18 @@ export default function PayslipPage() {
                     </button>
                   </>
                 )}
-                {(p.status === "belum_dibayar" ||
-                  p.status === "terkirim" ||
-                  p.status === "lunas") && (
+                {p.status === "lunas" && (
+                  <button
+                    type="button"
+                    disabled
+                    title="Payslip sudah lunas, tidak bisa dikirim ulang"
+                    className="flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-outline-variant px-4 py-2 font-geist text-label-sm text-on-surface-variant opacity-50"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">output</span>
+                    Sudah lunas
+                  </button>
+                )}
+                {(p.status === "belum_dibayar" || p.status === "terkirim") && (
                   <button
                     onClick={() => openExport(p)}
                     title="Kirim payslip ke trainer lewat email + WhatsApp"

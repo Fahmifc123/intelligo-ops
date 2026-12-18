@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { payslip, payslipPengiriman } from "@/db/schema";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { buildExportPayload } from "@/lib/payslipExport";
 import { selesaikanPengiriman } from "@/lib/payslipPengiriman";
 
@@ -29,6 +29,20 @@ export async function POST(req: NextRequest) {
   const ids: string[] = Array.isArray(body?.ids) ? body.ids.filter(Boolean) : [];
   if (ids.length === 0) {
     return NextResponse.json({ error: "ids wajib diisi" }, { status: 400 });
+  }
+
+  // Payslip lunas tidak boleh dikirim ulang (kecuali mode tes).
+  if (body.testEmail === undefined) {
+    const lunas = await db
+      .select({ id: payslip.id })
+      .from(payslip)
+      .where(and(inArray(payslip.id, ids), eq(payslip.status, "lunas")));
+    if (lunas.length > 0) {
+      return NextResponse.json(
+        { error: `${lunas.length} payslip yang dipilih sudah lunas dan tidak bisa dikirim ulang.` },
+        { status: 409 }
+      );
+    }
   }
 
   if (body.jadwalPembayaran) {
