@@ -756,6 +756,34 @@ export default function PayslipPage() {
     [periodePayslips, statusFilter, kirimFilter]
   );
 
+  // Ringkasan per kelas dari payslip yang lagi kelihatan (ikut filter
+  // status/periode/trainer/pengiriman): berapa payslip, sesi, dan nominalnya.
+  const kelasRingkas = useMemo(() => {
+    const m = new Map<
+      string,
+      { id: string; nama: string; payslipIds: Set<string>; trainer: Set<string>; sesi: number; total: number }
+    >();
+    for (const p of visiblePayslips) {
+      for (const s of p.sesi ?? []) {
+        if (!s.kelasId) continue;
+        const e = m.get(s.kelasId) ?? {
+          id: s.kelasId,
+          nama: s.kelasNama ?? s.kelasId,
+          payslipIds: new Set<string>(),
+          trainer: new Set<string>(),
+          sesi: 0,
+          total: 0,
+        };
+        e.payslipIds.add(p.id);
+        e.trainer.add(p.trainerNama);
+        e.sesi += 1;
+        e.total += s.ratePerSesi;
+        m.set(s.kelasId, e);
+      }
+    }
+    return Array.from(m.values()).sort((a, b) => b.total - a.total);
+  }, [visiblePayslips]);
+
   // --- Analytics, dihitung dari periodePayslips (udah discope filter periode) ---
   const analytics = useMemo(() => {
     // "Belum Dibayar" di analytics nyakup dua status - "belum_dibayar" DAN
@@ -1139,6 +1167,40 @@ export default function PayslipPage() {
           </button>
         ))}
       </div>
+
+      {/* Kelas dari payslip yang lagi kelihatan (ikut filter status dll). Klik = filter kelas. */}
+      {kelasRingkas.length > 0 && (
+        <div className="flex flex-col overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest">
+          <div className="flex items-center justify-between border-b border-outline-variant bg-surface-container-low px-5 py-3">
+            <h2 className="font-geist text-label-lg text-primary">
+              Kelas {statusFilter === "all" ? "di semua payslip" : `· ${STATUS_LABEL[statusFilter] ?? statusFilter}`}
+            </h2>
+            <span className="font-inter text-label-sm text-text-muted">{kelasRingkas.length} kelas</span>
+          </div>
+          <div className="flex flex-col divide-y divide-outline-variant/60">
+            {kelasRingkas.map((k) => (
+              <button
+                key={k.id}
+                type="button"
+                onClick={() => setKelasFilter(kelasFilter === k.id ? "all" : k.id)}
+                className={`flex items-center justify-between gap-3 px-5 py-3 text-left transition-colors hover:bg-surface-container-low ${
+                  kelasFilter === k.id ? "bg-surface-container-low" : ""
+                }`}
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-inter text-body-sm text-on-surface-variant">{k.nama}</p>
+                  <p className="truncate font-inter text-label-sm text-text-muted">
+                    {Array.from(k.trainer).join(", ")} &middot; {k.payslipIds.size} payslip &middot; {k.sesi} sesi
+                  </p>
+                </div>
+                <span className="whitespace-nowrap font-geist text-label-md text-primary tabular-nums">
+                  {formatRupiah(k.total)}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Filter pengiriman + toggle riwayat */}
       <div className="flex flex-wrap items-center gap-2">
