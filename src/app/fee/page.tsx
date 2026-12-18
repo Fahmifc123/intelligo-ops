@@ -76,8 +76,6 @@ export default function FeePage() {
     load(trainerId, kelasId);
   }
 
-  const total = rows.reduce((sum, r) => sum + r.totalFee, 0);
-  const totalSesiSelesai = rows.reduce((sum, r) => sum + r.jumlahSesi, 0);
   const totalLunas = rows.reduce((sum, r) => sum + r.feeLunas, 0);
   const sesiLunas = rows.reduce((sum, r) => sum + r.sesiLunas, 0);
   const totalBelumDibayar = rows.reduce((sum, r) => sum + r.feeBelumDibayar, 0);
