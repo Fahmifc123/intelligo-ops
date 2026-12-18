@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { initials, avatarClass, formatRupiah, BULAN, BULAN_LABEL, currentYear } from "@/lib/ui";
+import { initials, avatarClass, formatRupiah } from "@/lib/ui";
 
 type FeeRow = {
   trainerId: string;
@@ -43,17 +43,11 @@ export default function FeePage() {
   const [sesiList, setSesiList] = useState<Sesi[]>([]);
   const [trainers, setTrainers] = useState<Trainer[]>([]);
   const [kelasList, setKelasList] = useState<Kelas[]>([]);
-  // Filter periode lewat 2 dropdown (bulan + tahun) - bulanFilter "all"
-  // berarti semua bulan, tahunFilter diabaikan kalau bulan "all".
-  const [bulanFilter, setBulanFilter] = useState("all");
-  const [tahunFilter, setTahunFilter] = useState(String(currentYear()));
-  const [appliedPeriode, setAppliedPeriode] = useState("");
   const [trainerFilter, setTrainerFilter] = useState("all");
   const [kelasFilter, setKelasFilter] = useState("all");
 
-  async function load(p?: string, trainerId?: string, kelasId?: string) {
+  async function load(trainerId?: string, kelasId?: string) {
     const params = new URLSearchParams();
-    if (p) params.set("periode", p);
     if (trainerId && trainerId !== "all") params.set("trainerId", trainerId);
     if (kelasId && kelasId !== "all") params.set("kelasId", kelasId);
     const qs = params.toString();
@@ -68,20 +62,16 @@ export default function FeePage() {
     setSesiList(sesi);
     setTrainers(t);
     setKelasList(k);
-    setAppliedPeriode(p ?? "");
   }
 
   useEffect(() => {
     load();
   }, []);
 
-  function applyFilters(bulan: string, tahun: string, trainerId: string, kelasId: string) {
-    setBulanFilter(bulan);
-    setTahunFilter(tahun);
+  function applyFilters(trainerId: string, kelasId: string) {
     setTrainerFilter(trainerId);
     setKelasFilter(kelasId);
-    const p = bulan === "all" ? undefined : `${tahun}-${bulan}`;
-    load(p, trainerId, kelasId);
+    load(trainerId, kelasId);
   }
 
   const total = rows.reduce((sum, r) => sum + r.totalFee, 0);
@@ -94,7 +84,7 @@ export default function FeePage() {
   const sesiBelumDiPayslipCount = rows.reduce((sum, r) => sum + r.sesiBelumDiPayslip, 0);
 
   // "Belum terlaksana" = sesi yang belum ditandai selesai, dihitung dari
-  // data sesi beneran. Ikut filter periode + trainer + kelas yang aktif -
+  // data sesi beneran. Ikut filter trainer + kelas yang aktif -
   // filter trainer diturunin lewat kelasList (sesi gak nyimpen trainerId
   // langsung, tapi kelasnya iya).
   const kelasTrainerFilter = useMemo(() => {
@@ -104,7 +94,6 @@ export default function FeePage() {
 
   const sesiBelumTerlaksana = sesiList.filter((s) => {
     if (s.status === "selesai" || s.status === "batal") return false;
-    if (appliedPeriode && !s.tanggal?.startsWith(appliedPeriode)) return false;
     if (kelasFilter !== "all" && s.kelasId !== kelasFilter) return false;
     if (kelasTrainerFilter && !kelasTrainerFilter.has(s.kelasId)) return false;
     return true;
@@ -183,44 +172,8 @@ export default function FeePage() {
         </div>
       </div>
 
-      {/* Filter bulan, tahun, trainer & kelas - mempengaruhi summary card + tabel bareng */}
+      {/* Filter trainer & kelas - mempengaruhi summary card + tabel bareng */}
       <div className="flex flex-col gap-stack-md rounded-xl border border-outline-variant bg-surface-container-lowest p-4 sm:flex-row sm:items-end sm:flex-wrap">
-        <div className="flex flex-1 flex-col gap-1.5 sm:min-w-[140px]">
-          <label htmlFor="filter-bulan" className="font-geist text-label-sm text-text-muted">
-            Bulan
-          </label>
-          <select
-            id="filter-bulan"
-            className={inputClass}
-            value={bulanFilter}
-            onChange={(e) => applyFilters(e.target.value, tahunFilter, trainerFilter, kelasFilter)}
-          >
-            <option value="all">Semua Bulan</option>
-            {BULAN.map((b) => (
-              <option key={b} value={b}>
-                {BULAN_LABEL[b]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex flex-1 flex-col gap-1.5 sm:min-w-[110px]">
-          <label htmlFor="filter-tahun" className="font-geist text-label-sm text-text-muted">
-            Tahun
-          </label>
-          <select
-            id="filter-tahun"
-            className={inputClass}
-            disabled={bulanFilter === "all"}
-            value={tahunFilter}
-            onChange={(e) => applyFilters(bulanFilter, e.target.value, trainerFilter, kelasFilter)}
-          >
-            {[currentYear() - 1, currentYear(), currentYear() + 1].map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-        </div>
         <div className="flex flex-1 flex-col gap-1.5 sm:min-w-[160px]">
           <label htmlFor="filter-trainer" className="font-geist text-label-sm text-text-muted">
             Trainer
@@ -241,7 +194,7 @@ export default function FeePage() {
                 })() ||
                 newTrainerId === "all";
               const newKelasFilter = stillValid ? kelasFilter : "all";
-              applyFilters(bulanFilter, tahunFilter, newTrainerId, newKelasFilter);
+              applyFilters(newTrainerId, newKelasFilter);
             }}
           >
             <option value="all">Semua Trainer</option>
@@ -260,7 +213,7 @@ export default function FeePage() {
             id="filter-kelas"
             className={inputClass}
             value={kelasFilter}
-            onChange={(e) => applyFilters(bulanFilter, tahunFilter, trainerFilter, e.target.value)}
+            onChange={(e) => applyFilters(trainerFilter, e.target.value)}
           >
             <option value="all">Semua Kelas</option>
             {kelasUntukDropdown.map((k) => (
@@ -270,9 +223,9 @@ export default function FeePage() {
             ))}
           </select>
         </div>
-        {(bulanFilter !== "all" || trainerFilter !== "all" || kelasFilter !== "all") && (
+        {(trainerFilter !== "all" || kelasFilter !== "all") && (
           <button
-            onClick={() => applyFilters("all", String(currentYear()), "all", "all")}
+            onClick={() => applyFilters("all", "all")}
             className="rounded-lg px-3 py-2 font-geist text-label-sm text-text-muted underline underline-offset-4 hover:text-primary"
           >
             Reset filter
@@ -439,9 +392,7 @@ export default function FeePage() {
         <div className="flex flex-col items-start justify-between gap-3 border-b border-outline-variant bg-surface-container-low px-6 py-4 sm:flex-row sm:items-center">
           <h2 className="font-geist text-headline-sm text-primary">Detail Fee per Trainer</h2>
           <span className="font-inter text-body-sm text-text-muted">
-            {appliedPeriode
-              ? `Periode ${BULAN_LABEL[appliedPeriode.split("-")[1]]} ${appliedPeriode.split("-")[0]}`
-              : "Semua periode"}
+            Semua periode
           </span>
         </div>
 
