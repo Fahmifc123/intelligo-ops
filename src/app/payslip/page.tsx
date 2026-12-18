@@ -178,6 +178,8 @@ export default function PayslipPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   // Filter periode buat analytics & list - "all" = semua periode.
   const [periodeFilter, setPeriodeFilter] = useState("all");
+  const [trainerFilter, setTrainerFilter] = useState("all");
+  const [kelasFilter, setKelasFilter] = useState("all");
   const [loading, setLoading] = useState(true);
 
   const [wizardOpen, setWizardOpen] = useState(false);
@@ -717,9 +719,29 @@ export default function PayslipPage() {
 
   // Filter periode nge-scope SEMUA di bawahnya (analytics + list), sesuai
   // pola "filters scope everything below them" - biar angkanya selalu sinkron.
+  // Trainer & kelas ikut nge-scope (nama variabel tetap "periodePayslips"
+  // karena dipakai di banyak tempat di bawah).
+  const trainerOptions = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const p of payslips) m.set(p.trainerId, p.trainerNama);
+    return Array.from(m, ([id, nama]) => ({ id, nama })).sort((a, b) => a.nama.localeCompare(b.nama));
+  }, [payslips]);
+  const kelasOptions = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const p of payslips)
+      for (const s of p.sesi ?? []) if (s.kelasId) m.set(s.kelasId, s.kelasNama ?? s.kelasId);
+    return Array.from(m, ([id, nama]) => ({ id, nama })).sort((a, b) => a.nama.localeCompare(b.nama));
+  }, [payslips]);
+
   const periodePayslips = useMemo(
-    () => (periodeFilter === "all" ? payslips : payslips.filter((p) => p.periode === periodeFilter)),
-    [payslips, periodeFilter]
+    () =>
+      payslips
+        .filter((p) => periodeFilter === "all" || p.periode === periodeFilter)
+        .filter((p) => trainerFilter === "all" || p.trainerId === trainerFilter)
+        .filter(
+          (p) => kelasFilter === "all" || (p.sesi ?? []).some((s) => s.kelasId === kelasFilter)
+        ),
+    [payslips, periodeFilter, trainerFilter, kelasFilter]
   );
 
   const visiblePayslips = useMemo(
@@ -845,7 +867,7 @@ export default function PayslipPage() {
 
       {/* Filter periode - nge-scope analytics + list di bawahnya (bukan chart
           tren, itu sengaja selalu semua periode - lihat komentar analytics). */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <label htmlFor="periode-filter" className="font-geist text-label-sm text-text-muted">
           Periode
         </label>
@@ -864,6 +886,38 @@ export default function PayslipPage() {
               </option>
             );
           })}
+        </select>
+        <label htmlFor="trainer-filter" className="ml-2 font-geist text-label-sm text-text-muted">
+          Trainer
+        </label>
+        <select
+          id="trainer-filter"
+          value={trainerFilter}
+          onChange={(e) => setTrainerFilter(e.target.value)}
+          className="rounded-lg border border-outline-variant bg-surface px-3 py-2 font-inter text-body-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
+        >
+          <option value="all">Semua trainer</option>
+          {trainerOptions.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.nama}
+            </option>
+          ))}
+        </select>
+        <label htmlFor="kelas-filter" className="ml-2 font-geist text-label-sm text-text-muted">
+          Kelas
+        </label>
+        <select
+          id="kelas-filter"
+          value={kelasFilter}
+          onChange={(e) => setKelasFilter(e.target.value)}
+          className="max-w-[260px] rounded-lg border border-outline-variant bg-surface px-3 py-2 font-inter text-body-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
+        >
+          <option value="all">Semua kelas</option>
+          {kelasOptions.map((k) => (
+            <option key={k.id} value={k.id}>
+              {k.nama}
+            </option>
+          ))}
         </select>
       </div>
 
