@@ -272,7 +272,7 @@ export default function FeePage() {
       {/* Kelas belum lunas, dipecah per pola pembayaran fee-nya. Beda dari
           tabel di bawah (rekap per trainer) - ini per kelas, biar langsung
           kejawab "kelas mana aja yang belum dibayar dan berapa". */}
-      {kelasBelumLunas.length > 0 && (
+      {kelasBelumLunas.length > 0 && statusFilter !== "lunas" && (
         <div className="grid grid-cols-1 gap-stack-md lg:grid-cols-2">
           <div className="flex flex-col overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-sm">
             <div className="flex items-center justify-between gap-3 border-b border-outline-variant bg-surface-container-low px-5 py-3.5">
@@ -364,7 +364,7 @@ export default function FeePage() {
 
       {/* Summary cards */}
       <div className="grid grid-cols-1 gap-stack-md sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6 transition-shadow hover:shadow-md">
+        <div className={`rounded-xl border bg-surface-container-lowest p-6 transition-shadow hover:shadow-md ${statusFilter === "lunas" ? "border-primary ring-2 ring-primary" : "border-outline-variant"}`}>
           <div className="mb-4 flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-success/10">
               <span className="material-symbols-outlined text-success">task_alt</span>
@@ -379,7 +379,7 @@ export default function FeePage() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6 transition-shadow hover:shadow-md">
+        <div className={`rounded-xl border bg-surface-container-lowest p-6 transition-shadow hover:shadow-md ${statusFilter === "menunggu" ? "border-primary ring-2 ring-primary" : "border-outline-variant"}`}>
           <div className="mb-4 flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-warning/10">
               <span className="material-symbols-outlined text-warning">hourglass_top</span>
@@ -394,7 +394,7 @@ export default function FeePage() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-6 transition-shadow hover:shadow-md">
+        <div className={`rounded-xl border bg-surface-container-lowest p-6 transition-shadow hover:shadow-md ${statusFilter === "payslip" ? "border-primary ring-2 ring-primary" : "border-outline-variant"}`}>
           <div className="mb-4 flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary-container/10">
               <span className="material-symbols-outlined text-secondary">receipt_long</span>
